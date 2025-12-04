@@ -351,7 +351,7 @@ deploy_backend() {
         --max-instances ${BACKEND_MAX_INSTANCES} \
         --add-cloudsql-instances=${DB_CONNECTION_NAME} \
         --set-env-vars="APP_ENV=production,KEYCLOAK_SERVER_URL=${KEYCLOAK_SERVER_URL},KEYCLOAK_REALM=${KEYCLOAK_REALM},KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID},KEYCLOAK_AUDIENCE=${KEYCLOAK_AUDIENCE},LOG_LEVEL=${LOG_LEVEL},SUPERVITY_AUTH_DEBUG=${SUPERVITY_AUTH_DEBUG},FRONTEND_URL=${CORS_ORIGINS}${GCS_ENV}" \
-        --set-secrets="DATABASE_URL=${SECRET_DB_URL}:latest" \
+        --set-secrets="DATABASE_URL=${SECRET_DB_URL}:latest,KEYCLOAK_CLIENT_SECRET=${SECRET_KEYCLOAK_CLIENT_SECRET}:latest" \
         --allow-unauthenticated \
         --session-affinity \
         --quiet
