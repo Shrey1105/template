@@ -155,9 +155,8 @@ const authOptions: AuthOptions = {
       // ... (sign out logic remains the same)
     },
   },
-  pages: {
-    signIn: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/api/auth/signin`,
-  },
+  // Remove custom pages.signIn - let NextAuth auto-redirect to Keycloak
+  // since it's the only provider configured
   secret: process.env.NEXTAUTH_SECRET,
   debug: process.env.SUPERVITY_AUTH_DEBUG === 'true',
 }

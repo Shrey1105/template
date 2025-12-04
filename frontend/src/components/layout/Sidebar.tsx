@@ -1,62 +1,297 @@
 'use client'
-import { LayoutDashboard, Settings, BotMessageSquare } from 'lucide-react'
+
+import React, { createContext, useContext, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
+import { Logomark } from '@/components/brand'
+import { Icons } from '@/components/ui/icons'
+import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useSession } from 'next-auth/react'
 
-// Dummy NavLink component for demonstration
-const NavLink = ({
-  href,
-  children,
-  icon: Icon,
-}: {
+// Sidebar context for collapse state
+interface SidebarContextType {
+  isCollapsed: boolean
+  setIsCollapsed: (collapsed: boolean) => void
+  toggle: () => void
+}
+
+const SidebarContext = createContext<SidebarContextType | undefined>(undefined)
+
+export function useSidebar() {
+  const context = useContext(SidebarContext)
+  if (!context) {
+    throw new Error('useSidebar must be used within a SidebarProvider')
+  }
+  return context
+}
+
+export function SidebarProvider({ children }: { children: React.ReactNode }) {
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const toggle = () => setIsCollapsed(!isCollapsed)
+  
+  return (
+    <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed, toggle }}>
+      {children}
+    </SidebarContext.Provider>
+  )
+}
+
+// Navigation items configuration
+const navItems = [
+  {
+    title: 'Platform',
+    items: [
+      { href: '/', label: 'Dashboard', icon: Icons.dashboard },
+      { href: '/workbench', label: 'Workbench', icon: Icons.workbench },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { href: '/settings', label: 'Configuration', icon: Icons.settings },
+    ],
+  },
+]
+
+// Navigation Link Component
+interface NavLinkProps {
   href: string
-  children: React.ReactNode
   icon: React.ElementType
-}) => {
+  children: React.ReactNode
+  isCollapsed?: boolean
+  badge?: number
+}
+
+function NavLink({ href, icon: Icon, children, isCollapsed, badge }: NavLinkProps) {
   const pathname = usePathname()
   const isActive = pathname === href
 
-  return (
+  const linkContent = (
     <Link
       href={href}
-      className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all ${
+      className={cn(
+        "group relative flex items-center gap-3 rounded-xl px-3 py-2.5",
+        "text-sm font-medium",
+        "transition-all duration-200 ease-out",
         isActive
-          ? 'bg-[#000b37] text-white'
-          : 'text-gray-700 hover:bg-gray-100 hover:text-[#000b37]'
-      }`}
+          ? "bg-brand-navy text-white shadow-soft"
+          : "text-brand-muted hover:bg-brand-cornflower/10 hover:text-brand-navy hover:translate-x-1",
+        isCollapsed && "justify-center px-2 hover:translate-x-0"
+      )}
     >
-      <Icon className='h-5 w-5' />
-      {children}
+      <Icon 
+        strokeWidth={1.5}
+        className={cn(
+          "h-5 w-5 shrink-0 transition-all duration-200",
+          isActive ? "text-white" : "text-brand-muted group-hover:text-brand-navy group-hover:scale-110"
+        )}
+      />
+      
+      {!isCollapsed && (
+        <span className="truncate">{children}</span>
+      )}
+      
+      {/* Badge */}
+      {badge !== undefined && badge > 0 && (
+        <span
+          className={cn(
+            "ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5",
+            "text-[10px] font-semibold",
+            "transition-transform duration-200",
+            isActive
+              ? "bg-white/20 text-white"
+              : "bg-brand-cornflower/20 text-brand-navy group-hover:scale-110",
+            isCollapsed && "absolute -right-1 -top-1 h-4 min-w-4 text-[9px]"
+          )}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </Link>
+  )
+
+  // Wrap with tooltip when collapsed
+  if (isCollapsed) {
+    return (
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          {linkContent}
+        </TooltipTrigger>
+        <TooltipContent side="right" className="ml-2">
+          {children}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  return linkContent
+}
+
+// User section at bottom of sidebar
+function SidebarUser({ isCollapsed }: { isCollapsed: boolean }) {
+  const { data: session } = useSession()
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
+  
+  if (!session?.user) return null
+
+  return (
+    <div className={cn(
+      "flex items-center gap-3 rounded-xl p-3",
+      "bg-black/[0.02] border border-black/[0.04]",
+      isCollapsed && "justify-center p-2"
+    )}>
+      <Avatar 
+        src={session.user.image}
+        fallback={session.user.name || session.user.email || '?'}
+        size="sm"
+        showStatus
+        status="online"
+      />
+      
+      {!isCollapsed && (
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-brand-navy truncate">
+            {session.user.name}
+          </p>
+          <p className="text-xs text-brand-muted truncate">
+            {session.user.email}
+          </p>
+        </div>
+      )}
+      
+      {!isCollapsed && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => { window.location.href = `${basePath}/api/auth/logout` }}
+          className="shrink-0 text-brand-muted hover:text-brand-navy"
+          title="Sign Out"
+        >
+          <Icons.logout className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
   )
 }
 
 export function Sidebar() {
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  
   return (
-    <div className='hidden border-r border-gray-200 bg-white md:block'>
-      <div className='flex h-full max-h-screen flex-col gap-2'>
-        <div className='flex h-16 items-center border-b border-gray-200 px-6'>
-          <Link href='/' className='flex items-center gap-2'>
-            <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-[#000b37]'>
-              <span className='text-lg font-bold text-white'>S</span>
+    <TooltipProvider>
+      <aside
+        role="navigation"
+        aria-label="Main navigation"
+        className={cn(
+        "hidden md:flex flex-col",
+        "fixed left-0 top-0 bottom-0 z-fixed",
+        // Glass Rail effect
+        "bg-white/70 backdrop-blur-xl",
+        "border-r border-black/[0.06]",
+        // Inner highlight
+        "shadow-[inset_-1px_0_0_rgba(255,255,255,0.8)]",
+        // Width transition
+        "transition-all duration-300 ease-out",
+        isCollapsed ? "w-16" : "w-64"
+      )}
+    >
+      {/* Logo Section */}
+      <div className={cn(
+        "flex items-center h-20 px-4",
+        "border-b border-black/[0.04]",
+        isCollapsed && "justify-center px-2"
+      )}>
+        <Link href="/" className="group flex items-center gap-3">
+          <div className={cn(
+            "flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy shadow-soft",
+            "transition-all duration-300 ease-out",
+            "group-hover:shadow-accent group-hover:scale-105"
+          )}>
+            <Logomark variant="light" size={24} />
+          </div>
+          
+          {!isCollapsed && (
+            <div className="flex flex-col transition-transform duration-200 group-hover:translate-x-0.5">
+              <span className="font-display text-lg font-bold tracking-tight text-brand-navy">
+                Supervity
+              </span>
+              <span className="text-[10px] font-medium uppercase tracking-widest text-brand-muted">
+                Command Center
+              </span>
             </div>
-            <span className='text-lg font-semibold text-[#000b37]'>Supervity</span>
-          </Link>
-        </div>
-        <div className='flex-1 px-3 py-4'>
-          <nav className='grid gap-1'>
-            <NavLink href='/' icon={LayoutDashboard}>
-              Dashboard
-            </NavLink>
-            <NavLink href='/workbench' icon={BotMessageSquare}>
-              Workbench
-            </NavLink>
-            <NavLink href='/settings' icon={Settings}>
-              Settings
-            </NavLink>
-          </nav>
-        </div>
+          )}
+        </Link>
       </div>
-    </div>
+
+      {/* Navigation Section */}
+      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto scrollbar-hide px-3 py-4">
+        {navItems.map((section, sectionIndex) => (
+          <div key={section.title} className={cn(sectionIndex > 0 && "mt-6")}>
+            {!isCollapsed && (
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-brand-muted/70">
+                {section.title}
+              </p>
+            )}
+            <div className="space-y-1">
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.href}
+                  href={item.href}
+                  icon={item.icon}
+                  isCollapsed={isCollapsed}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* User Section */}
+      <div className="p-3 border-t border-black/[0.04]">
+        <SidebarUser isCollapsed={isCollapsed} />
+      </div>
+
+      {/* Collapse Toggle */}
+      <div className="p-3 border-t border-black/[0.04]">
+        <Tooltip delayDuration={0}>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size={isCollapsed ? "icon-sm" : "sm"}
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className={cn(
+                "w-full text-brand-muted hover:text-brand-navy",
+                isCollapsed && "px-0"
+              )}
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {isCollapsed ? (
+                <Icons.panelOpen className="h-4 w-4" />
+              ) : (
+                <>
+                  <Icons.panelClose className="h-4 w-4" />
+                  <span className="ml-2">Collapse</span>
+                </>
+              )}
+            </Button>
+          </TooltipTrigger>
+          {isCollapsed && (
+            <TooltipContent side="right" className="ml-2">
+              Expand sidebar
+            </TooltipContent>
+          )}
+        </Tooltip>
+      </div>
+    </aside>
+    </TooltipProvider>
   )
 }
+
+// Export the sidebar width for use in other components
+export const SIDEBAR_WIDTH = '16rem' // 256px
+export const SIDEBAR_COLLAPSED_WIDTH = '4rem' // 64px

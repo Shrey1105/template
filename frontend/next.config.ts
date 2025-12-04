@@ -1,8 +1,17 @@
 import type { NextConfig } from 'next'
 
+// Handle basePath - Next.js requires either empty string or path starting with /
+// but NOT just "/" alone
+const getBasePath = () => {
+  const path = process.env.NEXT_PUBLIC_BASE_PATH || ''
+  // "/" is not a valid basePath, treat it as empty
+  if (path === '/') return ''
+  return path
+}
+
 const nextConfig: NextConfig = {
   // --- BASE_PATH ADDITION START ---
-  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
+  basePath: getBasePath(),
   // --- BASE_PATH ADDITION END ---
 
   env: {

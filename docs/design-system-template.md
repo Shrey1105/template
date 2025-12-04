@@ -1,65 +1,212 @@
-# Frontend Design System Template
+# Frontend Design System
 
-## 1. Design Philosophy
+## 1. Implementation Guide
+This project uses **Tailwind CSS** with a custom configuration to match the "Ampersand" brand identity.
 
-The design should be **professional, data-centric, and trustworthy**. The target user is a business professional who requires clarity, efficiency, and confidence in the application. The UI must handle complex information (tables, forms, charts, documents) without feeling cluttered.
+### Fonts
+*   **Headings:** Use `font-display` (Funnel Display).
+*   **Body:** Use `font-sans` (Geologica).
 
-The core principles are:
+```tsx
+<h1 className="font-display text-4xl font-bold">Heading</h1>
+<p className="font-sans text-base">Body text</p>
+```
 
-*   **Clarity First:** Prioritize readability and intuitive navigation. Users must be able to find and interpret complex data quickly.
-*   **Modern & Clean:** Utilize negative space, clean lines, and a sophisticated color palette to create a modern, uncluttered interface that feels efficient.
-*   **Authoritative & Trustworthy:** The visual language should feel stable, secure, and reliable, reinforcing the accuracy of the AI-driven insights.
-*   **Contextual Theming:** Each major section or module should have a subtle, unique visual identity to help users orient themselves within the application.
+### Colors
+Do not use hex codes directly in components. Use semantic variables:
+*   `bg-background` (Deep Black `#04060A`)
+*   `bg-primary` (Navy `#141A42`)
+*   `text-foreground` (Light Grey `#E7E7E7`)
+*   `bg-card` (Glassmorphic Navy)
+*   `text-muted-foreground` (Muted Blue `#848EAA`)
 
-## 2. Core Color Palette
+For brand-specific colors when semantic tokens don't fit:
+*   `bg-brand-black` (`#04060A`)
+*   `bg-brand-navy` (`#141A42`)
+*   `bg-brand-cornflower` (`#8AA2DF`)
+*   `bg-brand-purple` (`#535EA4`)
+*   `bg-brand-light` (`#E7E7E7`)
 
-This palette is designed to be professional and accessible, with clear roles for each color. It expands on the variables defined in `frontend/src/app/globals.css`.
+## 2. Common Patterns
 
-| Role                  | Color                                                              | CSS Variable         | Rationale & Usage                                                                                                                              |
-| --------------------- | ------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Primary**           | <span style="color:#000b37">█</span> `#000b37`                      | `--primary`          | A deep, corporate blue. Establishes a professional and trustworthy tone. Used for primary buttons, active navigation, and key headings. |
-| **Accent / Success**  | <span style="color:#85c20b">█</span> `#85c20b`                      | `--accent`           | A vibrant, modern green. Provides high contrast for calls-to-action, success states, focus rings, and positive indicators.      |
-| **Background**        | <span style="background:linear-gradient(135deg, #f0f5ff, #fafafa)">█</span> Gradient | `--background`       | A very light, airy blue-to-white gradient. Softer than pure white, adds depth and sophistication to the overall UI.                      |
-| **Foreground**        | <span style="color:#020617">█</span> `#020617`                      | `--foreground`       | A soft black for primary text. Easier on the eyes for long reading sessions than pure `#000000`.                                           |
-| **Cards & Popovers**  | <span style="background:rgba(255,255,255,0.6)">█</span> `rgba(255,255,255,0.6)` | `--card`             | A semi-transparent white with a backdrop blur (glassmorphism). Creates a modern, layered feel for UI surfaces like cards and dialogs.         |
-| **Borders & Inputs**  | <span style="color:#e5e7eb">█</span> `#e5e7eb`                      | `--border`, `--input` | Light gray for subtle separation and input fields. Keeps the UI clean and structured without being visually heavy.                           |
-| **Muted Text**        | <span style="color:#474747">█</span> `#474747`                      | `--muted-foreground` | Dark gray for secondary information, descriptions, and placeholders. Provides clear visual hierarchy for text.                               |
-| **Destructive/Error** | <span style="color:#ef4444">█</span> `#ef4444`                      | `--destructive`      | A standard, unambiguous red for error messages, delete buttons, and critical alerts.                                                           |
-| **Warning/Info**      | <span style="color:#f59e0b">█</span> `#f59e0b` (Amber 500)         | *N/A (Suggestion)*   | A warm amber color should be used for non-critical warnings, such as low-confidence AI scores or informational alerts.                        |
+### The "Glass" Card
+Used for all content containers.
+```tsx
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
-### Chart Palette
-Used for data visualizations in the dashboard and reports.
-- **Chart 1 (Blue):** `#000b37` (`--chart-1`)
-- **Chart 2 (Light Blue):** `#8289ec` (`--chart-2`)
-- **Chart 3 (Green):** `#85c20b` (`--chart-3`)
-- **Chart 4 (Light Green):** `#c3fb54` (`--chart-4`)
-- **Chart 5 (Orange):** `#ff9a5a` (`--chart-5`)
+<Card>
+  <CardHeader>
+    <CardTitle>Heading (Funnel Display)</CardTitle>
+  </CardHeader>
+  <CardContent>
+    Body content (Geologica)...
+  </CardContent>
+</Card>
+```
 
-## 3. Typography
+### The "Gradient" Button
+Used for the primary call-to-action on a page.
+```tsx
+import { Button } from '@/components/ui/button'
 
--   **Font:** **Inter** (as configured in `layout.tsx`). It's a highly readable and modern sans-serif font, perfect for UIs that require clarity across various sizes and weights.
--   **Hierarchy:** Use font weight (`font-medium`, `font-semibold`) and color (`--foreground`, `--muted-foreground`) to establish a clear visual hierarchy for titles, labels, and body text.
+<Button variant="gradient" size="lg">
+  Launch Action
+</Button>
+```
 
-## 4. Component Styling
+### Button Variants
+```tsx
+// Primary action - gradient background
+<Button variant="gradient">Primary</Button>
 
-Your use of `shadcn/ui` provides an excellent, consistent component base. The color scheme should be applied as follows:
+// Default - solid primary color
+<Button variant="default">Default</Button>
 
--   **Cards:** Use the glassmorphism style defined in `globals.css`. Add a subtle `hover:-translate-y-1` and `hover:shadow-xl` transition to make interactive cards feel more responsive.
--   **Buttons:**
-    -   **Primary actions** (e.g., "Create", "Save", "Submit") use the `default` variant (Primary Blue).
-    -   **Secondary actions** (e.g., "Cancel", "View Details") use the `outline` or `ghost` variants.
-    -   **Destructive actions** (e.g., "Delete") use the `destructive` variant.
--   **Badges:** Use variants to communicate status clearly (`success` for "Active/Complete", `destructive` for "Error/Inactive", `secondary` for neutral states).
--   **Inputs & Forms:** Use the `--border` and `--input` colors for a clean look, with the `--accent` green as the focus ring (`--ring`) to draw attention.
+// Outline - bordered, transparent
+<Button variant="outline">Outline</Button>
 
-## 5. Module Theming
+// Ghost - no background until hover
+<Button variant="ghost">Ghost</Button>
 
-To give each major section or module a distinct feel and improve user orientation, you can introduce subtle theming using accent colors on key elements like page headers, icons, or specific component borders.
+// Glass - glassmorphism effect
+<Button variant="glass">Glass</Button>
 
-| Module/Section              | Key Function          | Proposed Accent         | Implementation Example                                                                                                  |
-| --------------------------- | --------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**               | Overview & Analytics  | **Neutral / Balanced**  | Use the core palette as-is. This is the neutral home base.                                                              |
-| **Content Manager**         | Creation & Editing    | **Accent Green**        | Use the vibrant `--accent` green more prominently for step indicators, section headers, and primary "Save/Publish" buttons. |
-| **Review Workbench**        | Detailed Review       | **Focused Teal**        | Introduce a calm Teal accent (`#14b8a6`) for progress bars, active item borders, and control panel buttons. Fosters focus. |
-| **Analytics Module**        | Data & Reports        | **Primary Blue**        | Emphasize the deep `--primary` blue and the full chart palette. UI should feel analytical and data-driven.                 |
-| **Settings/Admin**          | Configuration         | **Neutral Purple**      | Use a subtle Purple accent (`#7c3aed`) for headers, icons, and tab triggers to signify "configuration" and "admin."    |
+// Destructive - for dangerous actions
+<Button variant="destructive">Delete</Button>
+```
+
+### The "Visual Pattern"
+To add the brand's mesh blobs behind a page:
+
+```tsx
+const VisualPattern = () => (
+  <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+    {/* Top Right Blob - Blue/Purple */}
+    <div className="absolute -top-[20%] -right-[10%] h-[500px] w-[500px] rounded-full bg-primary/20 blur-3xl filter" />
+    {/* Bottom Left Blob - Cornflower */}
+    <div className="absolute top-[20%] -left-[10%] h-[400px] w-[400px] rounded-full bg-[#8AA2DF]/20 blur-3xl filter" />
+  </div>
+)
+
+// Usage in a page
+export default function MyPage() {
+  return (
+    <>
+      <VisualPattern />
+      <div className="relative">
+        {/* Page content */}
+      </div>
+    </>
+  )
+}
+```
+
+### Logo Components
+```tsx
+import { Logomark, Logo } from '@/components/brand'
+
+// Icon mark - use variant="light" on dark backgrounds
+<Logomark variant="light" size={40} />
+
+// Full wordmark
+<Logo variant="dark" width={150} />
+```
+
+## 3. Iconography
+*   **Library:** Lucide React
+*   **Style:** Thin strokes (`strokeWidth={1.5}`).
+*   **Size:** Default `h-5 w-5` for navigation, `h-6 w-6` for cards.
+*   **Active State:** When a navigation item is active, the icon turns `#8AA2DF` (Cornflower Blue).
+
+```tsx
+import { Settings, Home, Users } from 'lucide-react'
+
+// Standard icon
+<Settings className="h-5 w-5" strokeWidth={1.5} />
+
+// Active navigation icon
+<Home className="h-5 w-5 text-[#8AA2DF]" strokeWidth={1.5} />
+
+// Inactive navigation icon
+<Users className="h-5 w-5 text-gray-500" strokeWidth={1.5} />
+```
+
+## 4. Spacing & Layout
+*   **Grid:** The system uses a spacious 12-column grid.
+*   **Radius:** `0.75rem` (12px) for cards, `9999px` (Full) for buttons.
+*   **Sidebar:** Fixed width (`260px`), Dark Navy background (`#04060A`).
+*   **Header:** Sticky, glassmorphism (`bg-background/80 backdrop-blur-md`).
+
+### Page Layout Template
+```tsx
+// Main content area spacing
+<main className="flex flex-1 flex-col gap-4 bg-background p-4 lg:gap-6 lg:p-8">
+  {children}
+</main>
+
+// Card grid
+<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+  {/* Cards */}
+</div>
+```
+
+## 5. Form Elements
+
+### Input Fields
+```tsx
+<input 
+  type="text" 
+  placeholder="Search..." 
+  className="h-9 w-full rounded-full border border-border bg-muted/20 pl-9 pr-4 text-sm outline-none focus:border-primary/50"
+/>
+```
+
+### Switch/Toggle
+```tsx
+import { Switch } from '@/components/ui/switch'
+
+<Switch />
+<Switch defaultChecked />
+```
+
+## 6. Shadow System
+Custom shadow utilities for depth:
+*   `shadow-soft` - Subtle elevation for cards
+*   `shadow-medium` - Hover state elevation
+
+```tsx
+// Card with hover elevation
+<Card className="shadow-soft hover:shadow-medium transition-shadow">
+  ...
+</Card>
+```
+
+## 7. File Structure
+```
+frontend/
+├── public/
+│   └── logos/
+│       ├── logomark-dark.svg
+│       ├── logomark-light.svg
+│       ├── logo-full-dark.svg
+│       └── logo-full-light.svg
+├── src/
+│   ├── app/
+│   │   ├── globals.css      # CSS variables & base styles
+│   │   └── layout.tsx       # Font configuration
+│   ├── components/
+│   │   ├── brand/
+│   │   │   ├── Logo.tsx
+│   │   │   ├── Logomark.tsx
+│   │   │   └── index.ts
+│   │   ├── layout/
+│   │   │   ├── Header.tsx
+│   │   │   └── Sidebar.tsx
+│   │   └── ui/
+│   │       ├── button.tsx
+│   │       ├── card.tsx
+│   │       └── switch.tsx
+│   └── lib/
+│       └── utils.ts
+└── tailwind.config.js       # Theme configuration
+```

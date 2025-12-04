@@ -1,18 +1,28 @@
+'use client'
+
 import './globals.css'
+import { useState } from 'react'
 import { Providers } from './providers'
 import { Header } from '@/components/layout/Header'
 import { Sidebar } from '@/components/layout/Sidebar'
-import { Inter as FontSans } from 'next/font/google'
+import { MobileSidebar } from '@/components/layout/MobileSidebar'
+import { VisualPattern } from '@/components/brand'
+import { SkipLink } from '@/components/ui/skip-link'
+import { Funnel_Display, Geologica } from 'next/font/google'
 import { cn } from '@/lib/utils'
 
-export const metadata = {
-  title: 'AI Command Center',
-  description: 'AI Command Center Template',
-}
-
-const fontSans = FontSans({
+// Configure Funnel Display (Primary / Headings)
+const funnel = Funnel_Display({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-funnel',
+  display: 'swap',
+})
+
+// Configure Geologica (Secondary / Body)
+const geologica = Geologica({
+  subsets: ['latin'],
+  variable: '--font-geologica',
+  display: 'swap',
 })
 
 export default function RootLayout({
@@ -20,23 +30,69 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
   return (
-    <html lang='en' className='light' suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
+      <head>
+        <title>AI Command Center | Supervity</title>
+        <meta name="description" content="Where Intelligence Meets Human" />
+      </head>
       <body
         className={cn(
-          'bg-background min-h-screen font-sans antialiased',
-          fontSans.variable
+          'min-h-screen font-sans antialiased',
+          'bg-background text-foreground',
+          funnel.variable,
+          geologica.variable
         )}
       >
         <Providers>
-          <div className='grid min-h-screen w-full md:grid-cols-[240px_1fr] lg:grid-cols-[260px_1fr]'>
-            <Sidebar />
-            <div className='flex flex-col'>
-              <Header />
-              <main className='flex flex-1 flex-col gap-4 bg-gray-50 p-4 lg:gap-6 lg:p-8'>
-                {children}
-              </main>
-            </div>
+          {/* Skip link for keyboard navigation */}
+          <SkipLink />
+          
+          {/* Ambient visual pattern */}
+          <VisualPattern variant="subtle" />
+          
+          {/* Desktop Sidebar */}
+          <Sidebar />
+          
+          {/* Mobile Sidebar */}
+          <MobileSidebar 
+            isOpen={mobileMenuOpen} 
+            onClose={() => setMobileMenuOpen(false)} 
+          />
+          
+          {/* Main content area */}
+          <div
+            className={cn(
+              "min-h-screen",
+              // Offset for fixed sidebar (16rem = 256px) - only on desktop
+              "md:pl-64",
+              // Transition for sidebar collapse
+              "transition-all duration-300"
+            )}
+          >
+            {/* Floating Header */}
+            <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+            
+            {/* Main content with landmark role */}
+            <main
+              id="main-content"
+              role="main"
+              aria-label="Main content"
+              className={cn(
+                "flex flex-col",
+                // Account for floating header (h-14 + top-4 + gap)
+                "pt-24",
+                // Padding
+                "px-4 pb-8 lg:px-8",
+                // Min height for full viewport
+                "min-h-screen"
+              )}
+              tabIndex={-1}
+            >
+              {children}
+            </main>
           </div>
         </Providers>
       </body>

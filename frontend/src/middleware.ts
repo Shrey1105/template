@@ -32,9 +32,8 @@ export default withAuth(
         return isAuthorized
       },
     },
-    pages: {
-      signIn: '/api/auth/signin',
-    },
+    // Remove custom signIn page - let NextAuth handle it automatically
+    // When there's only one provider (Keycloak), it will auto-redirect
   }
 )
 

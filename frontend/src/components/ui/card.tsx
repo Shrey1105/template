@@ -8,7 +8,22 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
+      // Group for child animations
+      "group",
+      // Base: Glaze effect with gradient background
+      "rounded-2xl bg-gradient-to-b from-white to-[#F8FAFF]",
+      // Border: Double-layer effect with white border and subtle ring
+      "border border-white/60 ring-1 ring-black/[0.03]",
+      // Shadow: Glass effect with inner highlight
+      "shadow-glass",
+      // Text
+      "text-card-foreground",
+      // Transitions for smooth hover effects
+      "transition-all duration-300 ease-out",
+      // Hover: Subtle lift + accent glow effect
+      "hover:-translate-y-0.5 hover:ring-brand-cornflower/20 hover:shadow-glass-hover",
+      // Dark mode adjustments
+      "dark:from-brand-navy dark:to-brand-black dark:border-white/10 dark:ring-white/5",
       className
     )}
     {...props}
@@ -35,7 +50,7 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
+      "font-display text-xl font-semibold leading-none tracking-tight text-brand-navy dark:text-white",
       className
     )}
     {...props}
