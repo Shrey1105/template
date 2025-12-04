@@ -7,6 +7,10 @@ gitingest
 python-jose[cryptography]
 requests
 geoip2
+python-multipart
+
+# Cloud Storage
+google-cloud-storage
 
 # --- Development & Code Quality Tools ---
 black

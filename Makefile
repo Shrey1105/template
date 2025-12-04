@@ -1,14 +1,18 @@
 # Makefile
-.PHONY: help up down logs-be logs-fe reset-db migrate-create migrate-up migrate-down migrate-history format lint test-be cloud-build cloud-push cloud-build-push cloud-deploy
+.PHONY: help up down logs-be logs-fe reset-db migrate-create migrate-up migrate-down migrate-history format lint test-be cloud-build cloud-push cloud-build-push cloud-deploy deploy deploy-setup deploy-build deploy-status deploy-backend deploy-frontend
 
 # Configuration (override with environment variables)
 GCP_PROJECT ?= fde-rnd
 GCP_REGION ?= us-central1
 ARTIFACT_REPO ?= template-deployment
 KEYCLOAK_IMAGE ?= us-central1-docker.pkg.dev/$(GCP_PROJECT)/$(ARTIFACT_REPO)/keycloak
-KEYCLOAK_VERSION ?= v1
+KEYCLOAK_VERSION ?= v2
 
 help:
+	@echo "╔════════════════════════════════════════════════════════════════════╗"
+	@echo "║              AI COMMAND CENTER - MAKEFILE COMMANDS                 ║"
+	@echo "╚════════════════════════════════════════════════════════════════════╝"
+	@echo ""
 	@echo "Local Development Commands:"
 	@echo "  up          : Start all services using docker-compose."
 	@echo "  down        : Stop all services."
@@ -25,10 +29,17 @@ help:
 	@echo "  migrate-down   : Downgrade the database by one migration."
 	@echo "  migrate-history: Show migration history."
 	@echo ""
-	@echo "Cloud Deployment Commands (Keycloak on Google Cloud Run):"
+	@echo "Production Deployment Commands (Google Cloud Run):"
+	@echo "  deploy         : Full deployment (setup + build + deploy) - first time"
+	@echo "  deploy-setup   : Initial GCP setup (APIs, Cloud SQL, secrets)"
+	@echo "  deploy-build   : Build and push Docker images"
+	@echo "  deploy-backend : Rebuild and redeploy backend only"
+	@echo "  deploy-frontend: Rebuild and redeploy frontend only"
+	@echo "  deploy-status  : Show deployment status"
+	@echo ""
+	@echo "Keycloak Commands (shared instance):"
 	@echo "  cloud-build   : Build Keycloak Docker image for Cloud Run."
 	@echo "  cloud-push    : Push Keycloak image to Artifact Registry."
-	@echo "  cloud-deploy  : Deploy Keycloak to Cloud Run (requires SQL instance)."
 
 up:
 	@echo "🚀 Starting all Supervity services..."
@@ -136,3 +147,31 @@ cloud-deploy:
 	@echo "  --max-instances=2 \\"
 	@echo "  --set-env-vars='KC_DB=postgres,KC_DB_USERNAME=postgres,KC_PROXY=edge,KEYCLOAK_ADMIN=admin,KEYCLOAK_ADMIN_PASSWORD=admin' \\"
 	@echo "  --add-cloudsql-instances=YOUR_CONNECTION_NAME"
+
+# ============================================================
+# Production Deployment Commands (Full Stack)
+# ============================================================
+
+deploy:
+	@echo "🚀 Running full production deployment..."
+	./deployment/deploy.sh all
+
+deploy-setup:
+	@echo "⚙️  Setting up GCP resources..."
+	./deployment/deploy.sh setup
+
+deploy-build:
+	@echo "🔨 Building Docker images..."
+	./deployment/deploy.sh build
+
+deploy-backend:
+	@echo "🔄 Redeploying backend..."
+	./deployment/deploy.sh redeploy-backend
+
+deploy-frontend:
+	@echo "🔄 Redeploying frontend..."
+	./deployment/deploy.sh redeploy-frontend
+
+deploy-status:
+	@echo "📊 Checking deployment status..."
+	./deployment/deploy.sh status

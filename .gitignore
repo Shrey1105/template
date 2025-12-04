@@ -298,3 +298,5 @@ logs/
 
 # Temporary assets/screenshots
 assets/ 
+# Production environment (contains secrets)
+deployment/prod.env

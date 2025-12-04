@@ -17,6 +17,8 @@ from .core.database import get_db
 from .core.logging_config import setup_logging
 # Import the authentication dependency and the authorization engine instance
 from .security import authz_engine, get_current_user, verify_access
+# Import storage
+from .core.storage import get_storage_dependency, StorageBackend
 
 # --- Logger Initialization ---
 # Get a logger for this module
@@ -202,6 +204,79 @@ def get_secure_asset(
 
 
 # For additional context-aware scenarios, see the authorization documentation
+
+
+# --- FILE STORAGE ENDPOINTS ---
+from fastapi import UploadFile, File
+from fastapi.responses import Response, StreamingResponse
+import io
+
+
+@api_router.post("/files/{file_path:path}", tags=["Files"])
+async def upload_file(
+    file_path: str,
+    file: UploadFile = File(...),
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """
+    Upload a file to storage.
+    In development: stored locally in Docker volume
+    In production: stored in Google Cloud Storage
+    """
+    contents = await file.read()
+    url = await storage.upload(file_path, contents, content_type=file.content_type)
+    return {"path": file_path, "url": url, "size": len(contents)}
+
+
+@api_router.get("/files/{file_path:path}", tags=["Files"])
+async def download_file(
+    file_path: str,
+    storage: StorageBackend = Depends(get_storage_dependency),
+):
+    """
+    Download a file from storage.
+    Note: This endpoint is public (defined in public.map.json) to allow file serving.
+    """
+    try:
+        data = await storage.download(file_path)
+        # Determine content type from extension
+        import mimetypes
+        content_type, _ = mimetypes.guess_type(file_path)
+        return Response(
+            content=data,
+            media_type=content_type or "application/octet-stream",
+            headers={"Content-Disposition": f"inline; filename={file_path.split('/')[-1]}"}
+        )
+    except FileNotFoundError:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="File not found")
+
+
+@api_router.delete("/files/{file_path:path}", tags=["Files"])
+async def delete_file(
+    file_path: str,
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """Delete a file from storage."""
+    deleted = await storage.delete(file_path)
+    if not deleted:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="File not found")
+    return {"deleted": file_path}
+
+
+@api_router.get("/files/", tags=["Files"])
+async def list_files(
+    prefix: str = "",
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """List all files in storage, optionally filtered by prefix."""
+    files = await storage.list_files(prefix)
+    return {"files": files, "count": len(files)}
+
 
 # Include the router in the main app
 app.include_router(api_router)

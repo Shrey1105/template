@@ -31,10 +31,13 @@ services:
       - ./utils:/app/utils
       - ./alembic:/app/alembic
       - ./alembic.ini:/app/alembic.ini
+      - document_storage:/app/document_storage  # Local file storage
     ports:
       - "8001:8000"
     environment:
       - APP_ENV=development
+      - STORAGE_BACKEND=local
+      - LOCAL_STORAGE_PATH=/app/document_storage
     env_file:
       - .env
     depends_on:
@@ -72,6 +75,7 @@ services:
 
 volumes:
   postgres_data:
+  document_storage:  # Local file storage for development
 
 networks:
   app-network:

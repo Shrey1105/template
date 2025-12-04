@@ -2,14 +2,14 @@
 """
 Database readiness checker script.
 Waits for PostgreSQL to be ready before proceeding with migrations.
+Supports both traditional connection params and DATABASE_URL format (including Cloud SQL Unix sockets).
 """
 
 import os
 import sys
 import time
 import logging
-import psycopg2
-from psycopg2 import OperationalError
+from urllib.parse import urlparse, parse_qs
 
 # Set up logging
 logging.basicConfig(
@@ -18,28 +18,71 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+def parse_database_url(url):
+    """
+    Parse DATABASE_URL into connection parameters.
+    Supports both TCP and Unix socket (Cloud SQL) formats.
+    
+    Examples:
+        - postgresql://user:pass@host:5432/dbname
+        - postgresql://user:pass@/dbname?host=/cloudsql/project:region:instance
+    """
+    parsed = urlparse(url)
+    
+    params = {
+        'user': parsed.username,
+        'password': parsed.password,
+        'database': parsed.path.lstrip('/'),
+    }
+    
+    # Check for Unix socket in query params (Cloud SQL format)
+    query_params = parse_qs(parsed.query)
+    if 'host' in query_params:
+        # Unix socket path
+        params['host'] = query_params['host'][0]
+    elif parsed.hostname:
+        # TCP connection
+        params['host'] = parsed.hostname
+        params['port'] = str(parsed.port or 5432)
+    
+    return params
+
+
 def check_db_connection():
     """
     Check if PostgreSQL is ready to accept connections.
     Returns True if connection is successful, False otherwise.
     """
     try:
-        # Get database connection details from environment
-        db_host = os.getenv("POSTGRES_HOST", "postgres")
-        db_port = os.getenv("POSTGRES_PORT", "5432")
-        db_name = os.getenv("POSTGRES_DB", "app_db")
-        db_user = os.getenv("POSTGRES_USER", "user")
-        db_password = os.getenv("POSTGRES_PASSWORD", "password")
+        import psycopg2
+        from psycopg2 import OperationalError
+        
+        # Check for DATABASE_URL first (Cloud Run / production)
+        database_url = os.getenv("DATABASE_URL")
+        
+        if database_url:
+            # Parse the DATABASE_URL
+            conn_params = parse_database_url(database_url)
+            logger.debug(f"Using DATABASE_URL, host: {conn_params.get('host', 'N/A')}")
+        else:
+            # Fall back to individual environment variables (local dev)
+            conn_params = {
+                'host': os.getenv("POSTGRES_HOST", "postgres"),
+                'port': os.getenv("POSTGRES_PORT", "5432"),
+                'database': os.getenv("POSTGRES_DB", "app_db"),
+                'user': os.getenv("POSTGRES_USER", "user"),
+                'password': os.getenv("POSTGRES_PASSWORD", "password"),
+            }
+        
+        # Add connection timeout
+        conn_params['connect_timeout'] = 5
+        
+        # Remove None values
+        conn_params = {k: v for k, v in conn_params.items() if v is not None}
         
         # Attempt to connect
-        conn = psycopg2.connect(
-            host=db_host,
-            port=db_port,
-            database=db_name,
-            user=db_user,
-            password=db_password,
-            connect_timeout=5
-        )
+        conn = psycopg2.connect(**conn_params)
         conn.close()
         logger.info("✅ Database connection successful!")
         return True
@@ -50,6 +93,7 @@ def check_db_connection():
     except Exception as e:
         logger.error(f"Unexpected error checking database: {e}")
         return False
+
 
 def wait_for_database(max_retries=30, delay=2):
     """
@@ -73,6 +117,7 @@ def wait_for_database(max_retries=30, delay=2):
     
     logger.error(f"❌ Failed to connect to PostgreSQL after {max_retries} attempts")
     return False
+
 
 if __name__ == "__main__":
     # Check if we should skip the wait (for testing purposes)

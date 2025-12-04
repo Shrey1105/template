@@ -26,6 +26,9 @@ COPY --from=builder /opt/venv /opt/venv
 COPY app ./app/
 COPY gunicorn ./gunicorn/
 COPY utils ./utils/
+COPY alembic ./alembic/
+COPY alembic.ini ./
+COPY scripts ./scripts/
 COPY start_gunicorn.sh ./
 
 RUN chmod -R 755 /app/*/
