@@ -16,16 +16,24 @@ from .authz import AuthzEngine
 log = logging.getLogger(__name__)
 
 # --- Configuration ---
+# Keycloak is hosted on Google Cloud Run (external URL)
+# KEYCLOAK_SERVER_URL should be set to your Cloud Run URL
+# e.g., https://supervity-auth-xyz.a.run.app
 KEYCLOAK_SERVER_URL = os.getenv("KEYCLOAK_SERVER_URL")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
 KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 IS_AUTH_DEBUG = os.getenv("SUPERVITY_AUTH_DEBUG", "false").lower() == "true"
-jwks_url = (
-    f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
-)
+
+# Ensure no trailing slash
+if KEYCLOAK_SERVER_URL and KEYCLOAK_SERVER_URL.endswith('/'):
+    KEYCLOAK_SERVER_URL = KEYCLOAK_SERVER_URL.rstrip('/')
+
+jwks_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
 introspection_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
+
+log.info(f"Keycloak configured with server URL: {KEYCLOAK_SERVER_URL}")
 
 # auto_error=False is critical. It makes the "Authorization" header optional.
 # This allows the same dependency (`verify_access`) to process requests for

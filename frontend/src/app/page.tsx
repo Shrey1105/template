@@ -6,9 +6,11 @@ import { motion, useInView } from 'framer-motion'
 import apiClient from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardWatermark } from '@/components/ui/card-watermark'
 import { Icons } from '@/components/ui/icons'
 import { Logomark } from '@/components/brand'
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton'
+import { ActivityChart } from '@/components/ActivityChart'
 import { useSessionRefresh } from '@/hooks'
 import { cn } from '@/lib/utils'
 
@@ -109,7 +111,9 @@ function StatCard({ title, value, suffix = '', icon: Icon, trend, colorClass, de
       whileHover={{ y: -4 }}
     >
       <Card className="group relative overflow-hidden h-full cursor-default">
-        <CardContent className="p-5">
+        {/* Branded watermark texture */}
+        <CardWatermark opacity={3} scale={0.9} />
+        <CardContent className="relative z-10 p-5">
           <div className="flex items-start justify-between">
             <div className="space-y-2">
               {/* Micro label */}
@@ -203,14 +207,15 @@ function DiagnosticsCard() {
   }
 
   return (
-    <Card className="col-span-12 lg:col-span-7 h-full">
-      <CardHeader>
+    <Card className="col-span-12 h-full relative overflow-hidden">
+      <CardWatermark opacity={3} scale={1.1} />
+      <CardHeader className="relative z-10">
         <CardTitle className="flex items-center gap-2">
           <Icons.activity className="h-5 w-5 text-brand-cornflower" strokeWidth={1.5} />
           System Diagnostics
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="relative z-10 space-y-6">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -266,26 +271,6 @@ function DiagnosticsCard() {
   )
 }
 
-// Token Card
-function TokenCard({ session }: { session: unknown }) {
-  return (
-    <Card className="col-span-12 lg:col-span-5 h-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Icons.zap className="h-5 w-5 text-brand-purple" strokeWidth={1.5} />
-          Identity Token
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-xl bg-brand-navy p-4 text-brand-muted overflow-hidden">
-          <pre className="overflow-x-auto text-xs font-mono max-h-[200px]">
-            <code>{JSON.stringify(session, null, 2)}</code>
-          </pre>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
 
 // Loading skeleton for dashboard
 function DashboardSkeleton() {
@@ -329,8 +314,9 @@ function SignInCard() {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
       >
-        <Card className="w-full max-w-md shadow-float-lg bg-white hover:shadow-accent transition-shadow duration-500">
-          <CardHeader className="space-y-4 text-center pb-8">
+        <Card className="w-full max-w-md shadow-float-lg bg-white hover:shadow-accent transition-shadow duration-500 relative overflow-hidden">
+          <CardWatermark opacity={4} scale={1} />
+          <CardHeader className="relative z-10 space-y-4 text-center pb-8">
             <motion.div 
               className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-navy shadow-xl"
               initial={{ scale: 0, rotate: -180 }}
@@ -348,7 +334,7 @@ function SignInCard() {
               <p className="mt-2 text-muted-foreground">Command Center Access</p>
             </motion.div>
           </CardHeader>
-          <CardContent className="space-y-4 px-8 pb-8">
+          <CardContent className="relative z-10 space-y-4 px-8 pb-8">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -431,13 +417,17 @@ export default function HomePage() {
         />
       </div>
 
-      {/* Main Content Cards - Bento Grid */}
+      {/* Activity Chart - Full Width */}
+      <motion.div variants={itemVariants}>
+        <ActivityChart className="col-span-12" />
+      </motion.div>
+
+      {/* System Diagnostics */}
       <motion.div 
         className="grid gap-6 lg:grid-cols-12"
         variants={itemVariants}
       >
         <DiagnosticsCard />
-        <TokenCard session={session} />
       </motion.div>
     </motion.div>
   )

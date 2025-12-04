@@ -20,9 +20,15 @@ const TOKEN_REFRESH_BUFFER_SECONDS = 60
 async function refreshAccessToken(token: JWT): Promise<JWT> {
   log('Access token has expired or is about to expire. Attempting to refresh.')
   try {
-    // Use the internal Keycloak URL for server-to-server communication
-    const keycloakServerUrl = process.env.KEYCLOAK_SERVER_URL || 'http://keycloak:8080'
+    // Keycloak is hosted on Google Cloud Run (external URL)
+    // KEYCLOAK_SERVER_URL should be set to your Cloud Run URL
+    // e.g., https://supervity-auth-xyz.a.run.app
+    const keycloakServerUrl = process.env.KEYCLOAK_SERVER_URL
     const keycloakRealm = process.env.KEYCLOAK_REALM || 'supervity'
+    
+    if (!keycloakServerUrl) {
+      throw new Error('KEYCLOAK_SERVER_URL environment variable is not set')
+    }
     const response = await fetch(
       `${keycloakServerUrl}/realms/${keycloakRealm}/protocol/openid-connect/token`,
       {
@@ -74,9 +80,15 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   }
 }
 
-// Use the internal Keycloak URL for server-to-server OIDC operations
-const keycloakServerUrl = process.env.KEYCLOAK_SERVER_URL || 'http://keycloak:8080'
+// Keycloak is hosted on Google Cloud Run
+// KEYCLOAK_SERVER_URL must be set to your Cloud Run URL
+const keycloakServerUrl = process.env.KEYCLOAK_SERVER_URL
 const keycloakRealm = process.env.KEYCLOAK_REALM || 'supervity'
+
+if (!keycloakServerUrl) {
+  console.error('❌ KEYCLOAK_SERVER_URL environment variable is not set!')
+}
+
 const keycloakIssuer = `${keycloakServerUrl}/realms/${keycloakRealm}`
 
 log(`Configuring Keycloak provider with issuer: ${keycloakIssuer}`)

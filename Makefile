@@ -1,8 +1,15 @@
 # Makefile
-.PHONY: help up down logs-be logs-fe reset-db migrate-create migrate-up migrate-down migrate-history format lint test-be
+.PHONY: help up down logs-be logs-fe reset-db migrate-create migrate-up migrate-down migrate-history format lint test-be cloud-build cloud-push cloud-build-push cloud-deploy
+
+# Configuration (override with environment variables)
+GCP_PROJECT ?= fde-rnd
+GCP_REGION ?= us-central1
+ARTIFACT_REPO ?= template-deployment
+KEYCLOAK_IMAGE ?= us-central1-docker.pkg.dev/$(GCP_PROJECT)/$(ARTIFACT_REPO)/keycloak
+KEYCLOAK_VERSION ?= v1
 
 help:
-	@echo "Commands:"
+	@echo "Local Development Commands:"
 	@echo "  up          : Start all services using docker-compose."
 	@echo "  down        : Stop all services."
 	@echo "  logs-be     : View real-time logs for the backend."
@@ -17,6 +24,11 @@ help:
 	@echo "  migrate-up     : Apply all pending migrations to the database."
 	@echo "  migrate-down   : Downgrade the database by one migration."
 	@echo "  migrate-history: Show migration history."
+	@echo ""
+	@echo "Cloud Deployment Commands (Keycloak on Google Cloud Run):"
+	@echo "  cloud-build   : Build Keycloak Docker image for Cloud Run."
+	@echo "  cloud-push    : Push Keycloak image to Artifact Registry."
+	@echo "  cloud-deploy  : Deploy Keycloak to Cloud Run (requires SQL instance)."
 
 up:
 	@echo "🚀 Starting all Supervity services..."
@@ -83,3 +95,44 @@ test-be:
 	@echo "🧪 Running backend tests..."
 	docker-compose exec backend pytest
 	@echo "✅ Backend tests complete!"
+
+# ============================================================
+# Cloud Deployment Commands (Keycloak on Google Cloud Run)
+# ============================================================
+
+cloud-build:
+	@echo "🔨 Building Keycloak image for Cloud Run (AMD64)..."
+	docker buildx build --platform=linux/amd64 -f keycloak/Dockerfile.cloud -t $(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION) ./keycloak
+	@echo "✅ Image built: $(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION)"
+
+cloud-push:
+	@echo "🚀 Pushing Keycloak image to Artifact Registry..."
+	docker push $(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION)
+	@echo "✅ Image pushed successfully!"
+
+cloud-build-push:
+	@echo "🔨 Building and pushing Keycloak image for Cloud Run..."
+	docker buildx build --platform=linux/amd64 -f keycloak/Dockerfile.cloud -t $(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION) ./keycloak --push
+	@echo "✅ Image built and pushed: $(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION)"
+
+cloud-deploy:
+	@echo "☁️  Deploying Keycloak to Cloud Run..."
+	@echo "⚠️  Make sure you have:"
+	@echo "    1. Created a Cloud SQL PostgreSQL instance"
+	@echo "    2. Created a 'keycloak' database in the instance"
+	@echo "    3. Set up the Cloud SQL connection"
+	@echo ""
+	@echo "Run this command manually with your settings:"
+	@echo ""
+	@echo "gcloud run deploy supervity-auth \\"
+	@echo "  --image=$(KEYCLOAK_IMAGE):$(KEYCLOAK_VERSION) \\"
+	@echo "  --platform=managed \\"
+	@echo "  --region=$(GCP_REGION) \\"
+	@echo "  --allow-unauthenticated \\"
+	@echo "  --port=8080 \\"
+	@echo "  --memory=1Gi \\"
+	@echo "  --cpu=1 \\"
+	@echo "  --min-instances=0 \\"
+	@echo "  --max-instances=2 \\"
+	@echo "  --set-env-vars='KC_DB=postgres,KC_DB_USERNAME=postgres,KC_PROXY=edge,KEYCLOAK_ADMIN=admin,KEYCLOAK_ADMIN_PASSWORD=admin' \\"
+	@echo "  --add-cloudsql-instances=YOUR_CONNECTION_NAME"
