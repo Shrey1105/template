@@ -39,7 +39,7 @@ const buttonVariants = cva(
           "hover:bg-secondary/80",
         ],
         ghost: [
-          "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+          "hover:bg-black/[0.04]",
           "text-muted-foreground hover:text-foreground",
         ],
         link: [

@@ -72,32 +72,6 @@ export function VisualPattern({ className, variant = 'default' }: VisualPatternP
             "animate-float"
           )}
         />
-
-        {/* Dark mode: Adjust blobs for dark backgrounds */}
-        <div className="hidden dark:block">
-          <div 
-            className={cn(
-              "absolute -top-[10%] -right-[5%]",
-              "h-[600px] w-[600px]",
-              "rounded-full",
-              "bg-brand-purple",
-              "blur-[120px]",
-              "mix-blend-screen",
-              "animate-blob"
-            )}
-          />
-          <div 
-            className={cn(
-              "absolute top-[20%] -left-[10%]",
-              "h-[500px] w-[500px]",
-              "rounded-full",
-              "bg-brand-navy",
-              "blur-[100px]",
-              "mix-blend-plus-lighter",
-              "animate-blob-delayed"
-            )}
-          />
-        </div>
       </div>
     </div>
   )

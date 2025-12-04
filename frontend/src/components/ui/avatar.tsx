@@ -87,7 +87,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
               "bg-gradient-to-br from-brand-navy to-brand-purple",
               "text-white font-medium",
               sizeClasses[size],
-              showRing && "ring-2 ring-white dark:ring-brand-black"
+              showRing && "ring-2 ring-white"
             )}
           >
             {src && !hasError ? (
@@ -108,7 +108,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
         {showStatus && (
           <span
             className={cn(
-              "absolute bottom-0 right-0 rounded-full border-white dark:border-brand-black",
+              "absolute bottom-0 right-0 rounded-full border-white",
               statusSizeClasses[size],
               statusColors[status],
               // Pulse animation for online status
@@ -151,7 +151,7 @@ const AvatarGroup = React.forwardRef<HTMLDivElement, AvatarGroupProps>(
             className={cn(
               "relative flex items-center justify-center rounded-full",
               "bg-muted text-muted-foreground font-medium",
-              "border-2 border-white dark:border-brand-black",
+              "border-2 border-white",
               sizeClasses[size]
             )}
             style={{ zIndex: 0 }}
