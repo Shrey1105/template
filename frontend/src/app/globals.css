@@ -63,58 +63,6 @@
     --sidebar-collapsed-width: 4rem;
   }
 
-  .dark {
-    /* 
-      LUMINOUS COMMAND CENTER - DARK MODE
-      Deep, immersive dark with brand colors
-    */
-
-    /* Background: #04060A (Almost Black) */
-    --background: 220 43% 4%;
-    
-    /* Foreground: #E7E7E7 (Light Grey) */
-    --foreground: 0 0% 90.5%;
-
-    /* Card: #141A42 (Deep Navy) */
-    --card: 232 53% 17%;
-    --card-foreground: 0 0% 90.5%;
-
-    /* Popover */
-    --popover: 232 53% 17%;
-    --popover-foreground: 0 0% 90.5%;
-
-    /* Primary: Cornflower for contrast */
-    --primary: 223 54% 71%;
-    --primary-foreground: 232 53% 17%;
-
-    /* Secondary */
-    --secondary: 232 33% 25%;
-    --secondary-foreground: 0 0% 90.5%;
-
-    /* Muted */
-    --muted: 232 33% 20%;
-    --muted-foreground: 224 20% 65%;
-
-    /* Accent */
-    --accent: 222 75% 66%;
-    --accent-foreground: 0 0% 100%;
-
-    /* Destructive */
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 90.5%;
-
-    /* Borders */
-    --border: 232 33% 25%;
-    --input: 232 33% 25%;
-    --ring: 223 54% 71%;
-
-    /* Chart Palette */
-    --chart-1: 223 54% 71%;
-    --chart-2: 222 75% 66%;
-    --chart-3: 232 33% 48%;
-    --chart-4: 224 20% 59%;
-    --chart-5: 0 0% 90.5%;
-  }
 }
 
 @layer base {

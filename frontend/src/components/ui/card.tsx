@@ -22,8 +22,6 @@ const Card = React.forwardRef<
       "transition-all duration-300 ease-out",
       // Hover: Subtle lift + accent glow effect
       "hover:-translate-y-0.5 hover:ring-brand-cornflower/20 hover:shadow-glass-hover",
-      // Dark mode adjustments
-      "dark:from-brand-navy dark:to-brand-black dark:border-white/10 dark:ring-white/5",
       className
     )}
     {...props}

@@ -1,6 +1,6 @@
 // frontend/src/middleware.ts
 import { withAuth } from 'next-auth/middleware'
-import { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 
 const isAuthDebug = process.env.SUPERVITY_AUTH_DEBUG === 'true'
 
@@ -14,29 +14,47 @@ function log(message: string, data?: object) {
 }
 
 export default withAuth(
-  function middleware(req: NextRequest) {
+  function middleware(req) {
+    const token = req.nextauth.token
     log(`Running for path: ${req.nextUrl.pathname}`)
-    // No specific logic needed here. The `authorized` callback below handles everything.
-    // `withAuth` will automatically handle the redirect based on the callback's result.
+    
+    // Check if token has a refresh error
+    if (token?.error === 'RefreshAccessTokenError') {
+      log('🔴 Token refresh error detected. Redirecting to sign-in.')
+      
+      // Clear the session and redirect to sign in
+      const signInUrl = new URL('/api/auth/signin', req.url)
+      signInUrl.searchParams.set('callbackUrl', req.url)
+      
+      return NextResponse.redirect(signInUrl)
+    }
+    
+    // Token is valid, continue
+    return NextResponse.next()
   },
   {
     callbacks: {
       authorized: ({ token, req }) => {
-        const isAuthorized = !!token
-        log(
-          `Authorization check for path: ${req.nextUrl.pathname}. User is authorized: ${isAuthorized}`
-        )
-        if (!isAuthorized) {
-          log(`Redirecting to sign-in page.`)
+        // If there's no token at all, not authorized
+        if (!token) {
+          log(`No token found for path: ${req.nextUrl.pathname}. Redirecting to sign-in.`)
+          return false
         }
-        return isAuthorized
+        
+        // If token has refresh error, we'll handle redirect in middleware function above
+        // but still return true here to let middleware run
+        if (token.error === 'RefreshAccessTokenError') {
+          log(`Token has refresh error for path: ${req.nextUrl.pathname}`)
+          return true // Let middleware handle the redirect
+        }
+        
+        log(`Authorization check for path: ${req.nextUrl.pathname}. User is authorized.`)
+        return true
       },
     },
-    // Remove custom signIn page - let NextAuth handle it automatically
-    // When there's only one provider (Keycloak), it will auto-redirect
   }
 )
 
 export const config = {
-  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.svg|.*\\.png|.*\\.ico).*)'],
 }

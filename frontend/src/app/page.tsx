@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { useSession, signIn } from 'next-auth/react'
+import { signIn } from 'next-auth/react'
 import { motion, useInView } from 'framer-motion'
 import apiClient from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Icons } from '@/components/ui/icons'
 import { Logomark } from '@/components/brand'
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton'
+import { useSessionRefresh } from '@/hooks'
 import { cn } from '@/lib/utils'
 
 // Animation variants
@@ -372,7 +373,7 @@ function SignInCard() {
 
 // Main Dashboard
 export default function HomePage() {
-  const { data: session, status } = useSession()
+  const { session, status } = useSessionRefresh()
 
   if (status === 'loading') {
     return <DashboardSkeleton />

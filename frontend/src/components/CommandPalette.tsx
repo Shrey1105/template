@@ -22,6 +22,7 @@ const navigationItems = [
   { id: 'dashboard', label: 'Go to Dashboard', icon: Icons.dashboard, href: '/' },
   { id: 'workbench', label: 'Go to Workbench', icon: Icons.workbench, href: '/workbench' },
   { id: 'settings', label: 'Go to Settings', icon: Icons.settings, href: '/settings' },
+  { id: 'brand', label: 'Go to Brand & Design', icon: Icons.palette, href: '/brand' },
 ]
 
 // Action items
@@ -31,10 +32,10 @@ const actionItems = [
   { id: 'refresh', label: 'Refresh Data', icon: Icons.refresh, action: 'refresh' },
 ]
 
-// Theme items
-const themeItems = [
-  { id: 'theme-light', label: 'Switch to Light Mode', icon: Icons.sun, action: 'theme-light' },
-  { id: 'theme-dark', label: 'Switch to Dark Mode', icon: Icons.moon, action: 'theme-dark' },
+// Settings items
+const settingsItems = [
+  { id: 'settings', label: 'Open Settings', icon: Icons.settings, href: '/settings' },
+  { id: 'help', label: 'Help & Support', icon: Icons.help, action: 'help' },
 ]
 
 // Debounce hook
@@ -104,20 +105,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     } else if (item.action) {
       // Handle actions
       switch (item.action) {
-        case 'theme-light':
-          document.documentElement.classList.remove('dark')
-          localStorage.setItem('theme', 'light')
-          break
-        case 'theme-dark':
-          document.documentElement.classList.add('dark')
-          localStorage.setItem('theme', 'dark')
-          break
         case 'refresh':
           window.location.reload()
           break
         case 'diagnostics':
           // Would trigger diagnostics action
           console.log('Running diagnostics...')
+          break
+        case 'help':
+          // Would open help
+          console.log('Opening help...')
           break
         // Add more action handlers as needed
       }
@@ -253,9 +250,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               ))}
             </Command.Group>
 
-            {/* Theme */}
+            {/* Settings */}
             <Command.Group heading="Settings" className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-              {themeItems.map((item) => (
+              {settingsItems.map((item) => (
                 <Command.Item
                   key={item.id}
                   value={item.label}

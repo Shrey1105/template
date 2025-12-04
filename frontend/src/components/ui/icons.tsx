@@ -7,7 +7,9 @@ import {
   Search,
   TrendingUp,
   Users,
+  User,
   Activity,
+  Palette,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
@@ -113,6 +115,7 @@ export const Icons = {
   alertTriangle: AlertTriangle,
   info: Info,
   helpCircle: HelpCircle,
+  help: HelpCircle,
   
   // Visibility
   eye: Eye,
@@ -121,6 +124,7 @@ export const Icons = {
   // Data & Stats
   trendingUp: TrendingUp,
   users: Users,
+  user: User,
   activity: Activity,
   
   // Notifications
@@ -144,6 +148,7 @@ export const Icons = {
   star: Star,
   heart: Heart,
   bookmark: Bookmark,
+  palette: Palette,
   
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {

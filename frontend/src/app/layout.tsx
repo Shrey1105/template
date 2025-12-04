@@ -7,7 +7,6 @@ import { Header } from '@/components/layout/Header'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { MobileSidebar } from '@/components/layout/MobileSidebar'
 import { VisualPattern } from '@/components/brand'
-import { SkipLink } from '@/components/ui/skip-link'
 import { Funnel_Display, Geologica } from 'next/font/google'
 import { cn } from '@/lib/utils'
 
@@ -47,9 +46,6 @@ export default function RootLayout({
         )}
       >
         <Providers>
-          {/* Skip link for keyboard navigation */}
-          <SkipLink />
-          
           {/* Ambient visual pattern */}
           <VisualPattern variant="subtle" />
           

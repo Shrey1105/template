@@ -1,12 +1,13 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 import { Icons } from '@/components/ui/icons'
+import { NotificationCenter } from '@/components/NotificationCenter'
 
 // Breadcrumb helper
 function getBreadcrumbs(pathname: string): { label: string; href: string }[] {
@@ -58,123 +59,156 @@ function SearchInput({ onOpenCommandPalette }: { onOpenCommandPalette?: () => vo
   )
 }
 
-// Notification bell with badge
-function NotificationBell() {
-  const [unreadCount] = useState(3) // This would come from a real notification system
-  
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="relative rounded-full text-muted-foreground hover:text-foreground"
-    >
-      <Icons.bell className="h-5 w-5" strokeWidth={1.5} />
-      {unreadCount > 0 && (
-        <span className={cn(
-          "absolute -right-0.5 -top-0.5",
-          "flex h-4 min-w-4 items-center justify-center",
-          "rounded-full bg-destructive px-1",
-          "text-[10px] font-semibold text-white",
-          "animate-badge-bounce"
-        )}>
-          {unreadCount > 9 ? '9+' : unreadCount}
-        </span>
-      )}
-    </Button>
-  )
-}
-
-// User menu
+// User menu with dropdown
 function UserMenu() {
   const { data: session } = useSession()
+  const [isOpen, setIsOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
+  
+  // Close on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // Close on escape
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+      }
+    }
+    
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [])
   
   if (!session?.user) return null
 
-  return (
-    <div className="flex items-center gap-3">
-      {/* User info - hidden on smaller screens */}
-      <div className="hidden lg:flex flex-col text-right">
-        <span className="text-sm font-medium text-foreground">
-          {session.user.name}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {session.user.email}
-        </span>
-      </div>
-      
-      {/* Avatar with dropdown trigger */}
-      <button
-        className="group flex items-center gap-1 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50 focus:ring-offset-2"
-      >
-        <Avatar 
-          src={session.user.image}
-          fallback={session.user.name || session.user.email || '?'}
-          size="md"
-          showRing
-        />
-        <Icons.chevronDown className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-y-0.5" />
-      </button>
-    </div>
-  )
-}
+  const handleLogout = () => {
+    window.location.href = `${basePath}/api/auth/logout`
+  }
 
-// Theme toggle with smooth icon transition
-function ThemeToggle() {
-  const [mounted, setMounted] = useState(false)
-  const [isDark, setIsDark] = useState(false)
-  const [isAnimating, setIsAnimating] = useState(false)
-  
-  // Avoid hydration mismatch
-  useEffect(() => {
-    setMounted(true)
-    setIsDark(document.documentElement.classList.contains('dark'))
-  }, [])
-  
-  const toggleTheme = () => {
-    setIsAnimating(true)
-    setTimeout(() => {
-      const newIsDark = !isDark
-      setIsDark(newIsDark)
-      document.documentElement.classList.remove('light', 'dark')
-      document.documentElement.classList.add(newIsDark ? 'dark' : 'light')
-      localStorage.setItem('theme', newIsDark ? 'dark' : 'light')
-      setTimeout(() => setIsAnimating(false), 150)
-    }, 150)
-  }
-  
-  if (!mounted) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        className="rounded-full text-muted-foreground"
-        disabled
-      >
-        <Icons.sun className="h-5 w-5" strokeWidth={1.5} />
-      </Button>
-    )
-  }
-  
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={toggleTheme}
-      className="rounded-full text-muted-foreground hover:text-foreground hover:bg-brand-cornflower/10 transition-all duration-200"
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-    >
-      <span className={cn(
-        "transition-all duration-300",
-        isAnimating ? "scale-0 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100"
-      )}>
-        {isDark ? (
-          <Icons.sun className="h-5 w-5" strokeWidth={1.5} />
-        ) : (
-          <Icons.moon className="h-5 w-5" strokeWidth={1.5} />
-        )}
-      </span>
-    </Button>
+    <div className="relative" ref={dropdownRef}>
+      <div className="flex items-center gap-3">
+        {/* User info - hidden on smaller screens */}
+        <div className="hidden lg:flex flex-col text-right">
+          <span className="text-sm font-medium text-foreground">
+            {session.user.name}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {session.user.email}
+          </span>
+        </div>
+        
+        {/* Avatar with dropdown trigger */}
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className={cn(
+            "group flex items-center gap-1 rounded-full",
+            "focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50 focus:ring-offset-2",
+            "transition-transform duration-200",
+            isOpen && "scale-95"
+          )}
+        >
+          <Avatar 
+            src={session.user.image}
+            fallback={session.user.name || session.user.email || '?'}
+            size="md"
+            showRing
+          />
+          <Icons.chevronDown className={cn(
+            "h-4 w-4 text-muted-foreground transition-transform duration-200",
+            isOpen ? "rotate-180" : "group-hover:translate-y-0.5"
+          )} />
+        </button>
+      </div>
+
+      {/* Dropdown menu */}
+      {isOpen && (
+        <div
+          className={cn(
+            "absolute right-0 top-full mt-2 z-dropdown",
+            "w-64",
+            "rounded-2xl",
+            "bg-white/95 backdrop-blur-xl",
+            "border border-white/60 ring-1 ring-black/[0.05]",
+            "shadow-float-lg",
+            "overflow-hidden",
+            "animate-fade-down"
+          )}
+        >
+          {/* User info header */}
+          <div className="px-4 py-3 border-b border-border/50">
+            <div className="flex items-center gap-3">
+              <Avatar 
+                src={session.user.image}
+                fallback={session.user.name || session.user.email || '?'}
+                size="md"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {session.user.name}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {session.user.email}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Menu items */}
+          <div className="p-2">
+            <button
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                "text-sm text-foreground",
+                "transition-all duration-200",
+                "hover:bg-brand-cornflower/10"
+              )}
+            >
+              <Icons.user className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <span>Profile</span>
+            </button>
+            <button
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                "text-sm text-foreground",
+                "transition-all duration-200",
+                "hover:bg-brand-cornflower/10"
+              )}
+            >
+              <Icons.settings className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <span>Settings</span>
+            </button>
+          </div>
+
+          {/* Logout */}
+          <div className="p-2 border-t border-border/50">
+            <button
+              onClick={handleLogout}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                "text-sm text-red-600",
+                "transition-all duration-200",
+                "hover:bg-red-50"
+              )}
+            >
+              <Icons.logout className="h-4 w-4" strokeWidth={1.5} />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -198,8 +232,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         "rounded-2xl bg-white/70 backdrop-blur-xl",
         "border border-white/60 ring-1 ring-black/[0.03]",
         "shadow-float",
-        // Dark mode
-        "dark:bg-brand-navy/70 dark:border-white/10",
         // Layout
         "flex items-center justify-between",
         "h-14 px-4 lg:px-6"
@@ -261,11 +293,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           <Icons.search className="h-5 w-5" strokeWidth={1.5} />
         </Button>
         
-        {/* Theme toggle */}
-        <ThemeToggle />
-        
         {/* Notifications */}
-        <NotificationBell />
+        <NotificationCenter />
         
         {/* Divider */}
         <div className="hidden lg:block h-6 w-px bg-border/60 mx-1" />

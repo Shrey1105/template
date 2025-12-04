@@ -51,7 +51,8 @@ const navItems = [
   {
     title: 'System',
     items: [
-      { href: '/settings', label: 'Configuration', icon: Icons.settings },
+      { href: '/settings', label: 'Settings', icon: Icons.settings },
+      { href: '/brand', label: 'Brand & Design', icon: Icons.palette },
     ],
   },
 ]
