@@ -225,8 +225,12 @@ class GCSStorage(StorageBackend):
         blob = self.bucket.blob(blob_name)
         
         loop = asyncio.get_event_loop()
-        data = await loop.run_in_executor(None, blob.download_as_bytes)
-        return data
+        try:
+            data = await loop.run_in_executor(None, blob.download_as_bytes)
+            return data
+        except Exception as e:
+            # GCS raises google.cloud.exceptions.NotFound when blob doesn't exist
+            raise FileNotFoundError(f"File not found: {path}")
     
     async def delete(self, path: str) -> bool:
         blob_name = self._get_blob_name(path)

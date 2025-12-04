@@ -95,6 +95,9 @@ print_error() {
 print_success() {
     echo -e "${GREEN}✅ $1${NC}"
 }
+print_info() {
+    echo -e "${CYAN}ℹ️  $1${NC}"
+}
 
 print_header() {
     echo -e "\n${MAGENTA}╔════════════════════════════════════════════════════════════╗${NC}"
@@ -407,7 +410,7 @@ run_migrations() {
         gcloud run jobs update migrate-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "alembic" \
             --args "upgrade,head" \
@@ -418,7 +421,7 @@ run_migrations() {
         gcloud run jobs create migrate-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "alembic" \
             --args "upgrade,head" \
@@ -620,15 +623,15 @@ cleanup_db() {
     # Use Cloud SQL connector (Unix socket) for secure connection
     local DB_URL="postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@/${DB_NAME}?host=/cloudsql/${DB_CONNECTION_NAME}"
     
-    # Create or update cleanup job
+    # Create or update cleanup job using scripts/cleanup_db.py
     if gcloud run jobs describe cleanup-db --region=${REGION} &>/dev/null; then
         gcloud run jobs update cleanup-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "python" \
-            --args="-c,import os; from sqlalchemy import create_engine, text; e=create_engine(os.environ['DATABASE_URL']); c=e.connect(); c.execute(text('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')); c.commit(); print('Database cleaned!')" \
+            --args "scripts/cleanup_db.py" \
             --memory 512Mi \
             --task-timeout 60 \
             --quiet
@@ -636,10 +639,10 @@ cleanup_db() {
         gcloud run jobs create cleanup-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "python" \
-            --args="-c,import os; from sqlalchemy import create_engine, text; e=create_engine(os.environ['DATABASE_URL']); c=e.connect(); c.execute(text('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')); c.commit(); print('Database cleaned!')" \
+            --args "scripts/cleanup_db.py" \
             --memory 512Mi \
             --task-timeout 60
     fi
@@ -665,46 +668,40 @@ cleanup_all() {
 }
 
 reset_db() {
-    print_header "🔄 Resetting Database (Clean + Migrate)"
+    print_header "🔄 Resetting Database (Clean + Redeploy)"
     start_timer
     
     print_warning "This will DELETE ALL DATA in the database AND cloud storage!"
     echo "Press Ctrl+C to cancel, or wait 5 seconds to continue..."
     sleep 5
     
-    # Step 1: Clean the database
+    # Step 1: Clean the database (drops all tables)
     cleanup_db
     
     # Step 2: Clean cloud storage
     cleanup_storage
     
-    # Step 3: Run migrations to recreate tables
-    run_migrations
-    
-    # Step 3: Verify by checking backend health
-    print_step "Verifying backend health..."
+    # Step 3: Redeploy backend - it will auto-detect empty DB and run migrations
+    print_step "Redeploying backend (will auto-run migrations on empty DB)..."
     local BACKEND_URL=$(get_service_url ${BACKEND_SERVICE})
     
-    # Force a new revision to pick up clean DB state
-    print_step "Deploying fresh backend revision..."
     gcloud run services update ${BACKEND_SERVICE} \
         --region ${REGION} \
         --update-env-vars="DB_RESET_TIMESTAMP=$(date +%s)" \
         --quiet
     
-    # Wait for the new revision
-    sleep 10
+    # Wait for the new revision to start
+    print_step "Waiting for new revision to start..."
+    sleep 15
     
     # Test the backend
-    local max_retries=5
+    local max_retries=10
     local retry=0
     while [ $retry -lt $max_retries ]; do
-        local health_status=$(curl -s -o /dev/null -w "%{http_code}" \
-            -H "Authorization: Bearer $(gcloud auth print-identity-token 2>/dev/null || echo '')" \
-            "${BACKEND_URL}/docs" 2>/dev/null || echo "000")
+        local health_status=$(curl -s -o /dev/null -w "%{http_code}" "${BACKEND_URL}/api/health" 2>/dev/null || echo "000")
         
         if [ "$health_status" = "200" ]; then
-            print_success "Backend is healthy!"
+            print_success "Backend is healthy and migrations completed!"
             break
         fi
         
@@ -714,8 +711,8 @@ reset_db() {
     done
     
     if [ $retry -eq $max_retries ]; then
-        print_warning "Backend health check timed out, but database was reset."
-        echo "  Check logs: ./deployment/deploy.sh logs"
+        print_warning "Backend health check timed out. Check logs:"
+        echo "  ./deployment/deploy.sh logs"
     fi
     
     show_elapsed
@@ -742,7 +739,7 @@ seed_db() {
         gcloud run jobs update seed-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "python" \
             --args "scripts/seed_db.py" \
@@ -753,7 +750,7 @@ seed_db() {
         gcloud run jobs create seed-db \
             --image ${BACKEND_IMAGE}:latest \
             --region ${REGION} \
-            --add-cloudsql-instances=${DB_CONNECTION_NAME} \
+            --set-cloudsql-instances=${DB_CONNECTION_NAME} \
             --set-env-vars="DATABASE_URL=${DB_URL}" \
             --command "python" \
             --args "scripts/seed_db.py" \

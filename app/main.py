@@ -212,6 +212,18 @@ from fastapi.responses import Response, StreamingResponse
 import io
 
 
+# IMPORTANT: List route MUST come before path-based routes to avoid catch-all matching
+@api_router.get("/files/", tags=["Files"])
+async def list_files(
+    prefix: str = "",
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """List all files in storage, optionally filtered by prefix."""
+    files = await storage.list_files(prefix)
+    return {"files": files, "count": len(files)}
+
+
 @api_router.post("/files/{file_path:path}", tags=["Files"])
 async def upload_file(
     file_path: str,
@@ -265,17 +277,6 @@ async def delete_file(
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="File not found")
     return {"deleted": file_path}
-
-
-@api_router.get("/files/", tags=["Files"])
-async def list_files(
-    prefix: str = "",
-    storage: StorageBackend = Depends(get_storage_dependency),
-    user: dict = Depends(get_current_user),
-):
-    """List all files in storage, optionally filtered by prefix."""
-    files = await storage.list_files(prefix)
-    return {"files": files, "count": len(files)}
 
 
 # Include the router in the main app
