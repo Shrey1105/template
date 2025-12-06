@@ -338,10 +338,6 @@ def get_storage_instance() -> StorageBackend:
     return _storage_instance
 
 
-# Convenience alias
-storage = property(lambda self: get_storage_instance())
-
-
 # FastAPI dependency
 def get_storage_dependency() -> StorageBackend:
     """FastAPI dependency for storage."""

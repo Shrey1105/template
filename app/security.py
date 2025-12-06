@@ -30,12 +30,26 @@ IS_AUTH_DEBUG = os.getenv("SUPERVITY_AUTH_DEBUG", "false").lower() == "true"
 if KEYCLOAK_SERVER_URL and KEYCLOAK_SERVER_URL.endswith("/"):
     KEYCLOAK_SERVER_URL = KEYCLOAK_SERVER_URL.rstrip("/")
 
-jwks_url = (
-    f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
-)
-introspection_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
 
-log.info(f"Keycloak configured with server URL: {KEYCLOAK_SERVER_URL}")
+def _get_keycloak_urls() -> tuple[str, str]:
+    """
+    Lazily construct Keycloak URLs to avoid invalid URLs at module load time.
+    Raises ValueError if configuration is missing when URLs are actually needed.
+    """
+    if not KEYCLOAK_SERVER_URL or not KEYCLOAK_REALM:
+        raise ValueError(
+            "Keycloak configuration is incomplete. "
+            "Set KEYCLOAK_SERVER_URL and KEYCLOAK_REALM environment variables."
+        )
+    jwks = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+    introspect = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
+    return jwks, introspect
+
+
+if KEYCLOAK_SERVER_URL:
+    log.info(f"Keycloak configured with server URL: {KEYCLOAK_SERVER_URL}")
+else:
+    log.warning("KEYCLOAK_SERVER_URL not set - authentication will fail until configured")
 
 # auto_error=False is critical. It makes the "Authorization" header optional.
 # This allows the same dependency (`verify_access`) to process requests for
@@ -53,6 +67,7 @@ authz_engine = AuthzEngine()
 @lru_cache(maxsize=1)
 def get_jwks():
     """Fetches and caches the JSON Web Key Set (JWKS) from Keycloak."""
+    jwks_url, _ = _get_keycloak_urls()
     log.info(f"Fetching JWKS from: {jwks_url}")
     try:
         response = requests.get(jwks_url)
@@ -64,6 +79,7 @@ def get_jwks():
 
 def introspect_token(token: str) -> dict:
     """Makes a back-channel call to Keycloak's introspection endpoint to validate the token."""
+    _, introspection_url = _get_keycloak_urls()
     payload = {
         "client_id": KEYCLOAK_CLIENT_ID,
         "client_secret": KEYCLOAK_CLIENT_SECRET,
