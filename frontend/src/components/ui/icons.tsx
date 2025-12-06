@@ -60,7 +60,7 @@ import {
   Download,
   Upload,
   type LucideIcon,
-} from "lucide-react"
+} from 'lucide-react'
 
 export type Icon = LucideIcon
 
@@ -70,7 +70,7 @@ export const Icons = {
   settings: Settings,
   workbench: BotMessageSquare,
   home: Home,
-  
+
   // Actions
   logout: LogOut,
   search: Search,
@@ -85,7 +85,7 @@ export const Icons = {
   upload: Upload,
   send: Send,
   share: Share2,
-  
+
   // UI Controls
   loader: Loader2,
   close: X,
@@ -100,14 +100,14 @@ export const Icons = {
   moreVertical: MoreVertical,
   panelClose: PanelLeftClose,
   panelOpen: PanelLeftOpen,
-  
+
   // Theme
   sun: Sun,
   moon: Moon,
-  
+
   // Keyboard
   command: Command,
-  
+
   // Status & Feedback
   check: Check,
   checkCircle: CheckCircle2,
@@ -116,32 +116,32 @@ export const Icons = {
   info: Info,
   helpCircle: HelpCircle,
   help: HelpCircle,
-  
+
   // Visibility
   eye: Eye,
   eyeOff: EyeOff,
-  
+
   // Data & Stats
   trendingUp: TrendingUp,
   users: Users,
   user: User,
   activity: Activity,
-  
+
   // Notifications
   bell: Bell,
   inbox: Inbox,
   mail: Mail,
   archive: Archive,
-  
+
   // Time
   clock: Clock,
   calendar: Calendar,
-  
+
   // Files
   fileText: FileText,
   folder: Folder,
   folderOpen: FolderOpen,
-  
+
   // Special
   zap: Zap,
   sparkles: Sparkles,
@@ -149,10 +149,10 @@ export const Icons = {
   heart: Heart,
   bookmark: Bookmark,
   palette: Palette,
-  
+
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {
     strokeWidth: 1.5,
-    className: "transition-colors",
-  }
+    className: 'transition-colors',
+  },
 } as const

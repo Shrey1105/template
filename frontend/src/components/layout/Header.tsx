@@ -12,48 +12,58 @@ import { NotificationCenter } from '@/components/NotificationCenter'
 // Breadcrumb helper
 function getBreadcrumbs(pathname: string): { label: string; href: string }[] {
   const segments = pathname.split('/').filter(Boolean)
-  
+
   if (segments.length === 0) {
     return [{ label: 'Dashboard', href: '/' }]
   }
-  
+
   const breadcrumbs = [{ label: 'Dashboard', href: '/' }]
-  
+
   let currentPath = ''
   segments.forEach((segment) => {
     currentPath += `/${segment}`
-    const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ')
+    const label =
+      segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ')
     breadcrumbs.push({ label, href: currentPath })
   })
-  
+
   return breadcrumbs
 }
 
 // Search input component
-function SearchInput({ onOpenCommandPalette }: { onOpenCommandPalette?: () => void }) {
+function SearchInput({
+  onOpenCommandPalette,
+}: {
+  onOpenCommandPalette?: () => void
+}) {
   return (
     <button
       onClick={onOpenCommandPalette}
       className={cn(
-        "group flex items-center gap-2 h-9 w-64 px-3",
-        "rounded-full border border-border/50 bg-white/50",
-        "text-sm text-muted-foreground",
-        "transition-all duration-300 ease-out",
-        "hover:border-brand-cornflower/40 hover:bg-white/90 hover:shadow-sm",
-        "hover:w-72",
-        "focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+        'group flex h-9 w-64 items-center gap-2 px-3',
+        'rounded-full border border-border/50 bg-white/50',
+        'text-sm text-muted-foreground',
+        'transition-all duration-300 ease-out',
+        'hover:border-brand-cornflower/40 hover:bg-white/90 hover:shadow-sm',
+        'hover:w-72',
+        'focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50'
       )}
     >
-      <Icons.search className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" strokeWidth={1.5} />
-      <span className="flex-1 text-left">Search...</span>
-      <kbd className={cn(
-        "hidden sm:inline-flex h-5 items-center gap-1 rounded px-1.5",
-        "text-[10px] font-medium",
-        "border border-border/50 bg-muted/50 text-muted-foreground",
-        "transition-all duration-200",
-        "group-hover:border-brand-cornflower/30 group-hover:bg-brand-cornflower/10 group-hover:text-brand-navy"
-      )}>
-        <Icons.command className="h-3 w-3" />K
+      <Icons.search
+        className='h-4 w-4 transition-transform duration-200 group-hover:scale-110'
+        strokeWidth={1.5}
+      />
+      <span className='flex-1 text-left'>Search...</span>
+      <kbd
+        className={cn(
+          'hidden h-5 items-center gap-1 rounded px-1.5 sm:inline-flex',
+          'text-[10px] font-medium',
+          'border border-border/50 bg-muted/50 text-muted-foreground',
+          'transition-all duration-200',
+          'group-hover:border-brand-cornflower/30 group-hover:bg-brand-cornflower/10 group-hover:text-brand-navy'
+        )}
+      >
+        <Icons.command className='h-3 w-3' />K
       </kbd>
     </button>
   )
@@ -65,15 +75,18 @@ function UserMenu() {
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
-  
+
   // Close on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false)
       }
     }
-    
+
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
@@ -85,11 +98,11 @@ function UserMenu() {
         setIsOpen(false)
       }
     }
-    
+
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
   }, [])
-  
+
   if (!session?.user) return null
 
   const handleLogout = () => {
@@ -97,38 +110,40 @@ function UserMenu() {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      <div className="flex items-center gap-3">
+    <div className='relative' ref={dropdownRef}>
+      <div className='flex items-center gap-3'>
         {/* User info - hidden on smaller screens */}
-        <div className="hidden lg:flex flex-col text-right">
-          <span className="text-sm font-medium text-foreground">
+        <div className='hidden flex-col text-right lg:flex'>
+          <span className='text-sm font-medium text-foreground'>
             {session.user.name}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className='text-xs text-muted-foreground'>
             {session.user.email}
           </span>
         </div>
-        
+
         {/* Avatar with dropdown trigger */}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            "group flex items-center gap-1 rounded-full",
-            "focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50 focus:ring-offset-2",
-            "transition-transform duration-200",
-            isOpen && "scale-95"
+            'group flex items-center gap-1 rounded-full',
+            'focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50 focus:ring-offset-2',
+            'transition-transform duration-200',
+            isOpen && 'scale-95'
           )}
         >
-          <Avatar 
+          <Avatar
             src={session.user.image}
             fallback={session.user.name || session.user.email || '?'}
-            size="md"
+            size='md'
             showRing
           />
-          <Icons.chevronDown className={cn(
-            "h-4 w-4 text-muted-foreground transition-transform duration-200",
-            isOpen ? "rotate-180" : "group-hover:translate-y-0.5"
-          )} />
+          <Icons.chevronDown
+            className={cn(
+              'h-4 w-4 text-muted-foreground transition-transform duration-200',
+              isOpen ? 'rotate-180' : 'group-hover:translate-y-0.5'
+            )}
+          />
         </button>
       </div>
 
@@ -136,29 +151,29 @@ function UserMenu() {
       {isOpen && (
         <div
           className={cn(
-            "absolute right-0 top-full mt-2 z-dropdown",
-            "w-64",
-            "rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.05]",
-            "shadow-float-lg",
-            "overflow-hidden",
-            "animate-fade-down"
+            'absolute right-0 top-full z-dropdown mt-2',
+            'w-64',
+            'rounded-2xl',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.05]',
+            'shadow-float-lg',
+            'overflow-hidden',
+            'animate-fade-down'
           )}
         >
           {/* User info header */}
-          <div className="px-4 py-3 border-b border-border/50">
-            <div className="flex items-center gap-3">
-              <Avatar 
+          <div className='border-b border-border/50 px-4 py-3'>
+            <div className='flex items-center gap-3'>
+              <Avatar
                 src={session.user.image}
                 fallback={session.user.name || session.user.email || '?'}
-                size="md"
+                size='md'
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
+              <div className='min-w-0 flex-1'>
+                <p className='truncate text-sm font-medium text-foreground'>
                   {session.user.name}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className='truncate text-xs text-muted-foreground'>
                   {session.user.email}
                 </p>
               </div>
@@ -166,43 +181,49 @@ function UserMenu() {
           </div>
 
           {/* Menu items */}
-          <div className="p-2">
+          <div className='p-2'>
             <button
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-                "text-sm text-foreground",
-                "transition-all duration-200",
-                "hover:bg-brand-cornflower/10"
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
+                'text-sm text-foreground',
+                'transition-all duration-200',
+                'hover:bg-brand-cornflower/10'
               )}
             >
-              <Icons.user className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <Icons.user
+                className='h-4 w-4 text-muted-foreground'
+                strokeWidth={1.5}
+              />
               <span>Profile</span>
             </button>
             <button
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-                "text-sm text-foreground",
-                "transition-all duration-200",
-                "hover:bg-brand-cornflower/10"
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
+                'text-sm text-foreground',
+                'transition-all duration-200',
+                'hover:bg-brand-cornflower/10'
               )}
             >
-              <Icons.settings className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <Icons.settings
+                className='h-4 w-4 text-muted-foreground'
+                strokeWidth={1.5}
+              />
               <span>Settings</span>
             </button>
           </div>
 
           {/* Logout */}
-          <div className="p-2 border-t border-border/50">
+          <div className='border-t border-border/50 p-2'>
             <button
               onClick={handleLogout}
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-                "text-sm text-red-600",
-                "transition-all duration-200",
-                "hover:bg-red-50"
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
+                'text-sm text-red-600',
+                'transition-all duration-200',
+                'hover:bg-red-50'
               )}
             >
-              <Icons.logout className="h-4 w-4" strokeWidth={1.5} />
+              <Icons.logout className='h-4 w-4' strokeWidth={1.5} />
               <span>Sign out</span>
             </button>
           </div>
@@ -222,48 +243,59 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
   return (
     <header
-      role="banner"
+      role='banner'
       className={cn(
         // Floating pill positioning
-        "fixed top-4 right-4 z-sticky",
+        'fixed right-4 top-4 z-sticky',
         // Adjust left position based on sidebar (hidden on mobile)
-        "left-4 md:left-[calc(16rem+1rem)]",
+        'left-4 md:left-[calc(16rem+1rem)]',
         // Glass pill styling
-        "rounded-2xl bg-white/70 backdrop-blur-xl",
-        "border border-white/60 ring-1 ring-black/[0.03]",
-        "shadow-float",
+        'rounded-2xl bg-white/70 backdrop-blur-xl',
+        'border border-white/60 ring-1 ring-black/[0.03]',
+        'shadow-float',
         // Layout
-        "flex items-center justify-between",
-        "h-14 px-4 lg:px-6"
+        'flex items-center justify-between',
+        'h-14 px-4 lg:px-6'
       )}
     >
       {/* Left: Mobile menu + Breadcrumb */}
-      <div className="flex items-center gap-2">
+      <div className='flex items-center gap-2'>
         {/* Mobile menu button */}
         <Button
-          variant="ghost"
-          size="icon-sm"
+          variant='ghost'
+          size='icon-sm'
           onClick={onOpenMobileMenu}
-          className="md:hidden text-muted-foreground hover:text-foreground -ml-1"
-          aria-label="Open navigation menu"
+          className='-ml-1 text-muted-foreground hover:text-foreground md:hidden'
+          aria-label='Open navigation menu'
         >
-          <Icons.menu className="h-5 w-5" strokeWidth={1.5} />
+          <Icons.menu className='h-5 w-5' strokeWidth={1.5} />
         </Button>
-        
-        <Icons.home className="hidden md:block h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-        <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1 text-sm">
+
+        <Icons.home
+          className='hidden h-4 w-4 text-muted-foreground md:block'
+          strokeWidth={1.5}
+        />
+        <nav
+          aria-label='Breadcrumb'
+          className='hidden items-center gap-1 text-sm sm:flex'
+        >
           {breadcrumbs.map((crumb, index) => (
             <React.Fragment key={crumb.href}>
               {index > 0 && (
-                <Icons.chevronRight className="h-4 w-4 text-muted-foreground/50" aria-hidden="true" />
+                <Icons.chevronRight
+                  className='h-4 w-4 text-muted-foreground/50'
+                  aria-hidden='true'
+                />
               )}
               <span
                 className={cn(
                   index === breadcrumbs.length - 1
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:text-foreground cursor-pointer"
+                    ? 'font-medium text-foreground'
+                    : 'cursor-pointer text-muted-foreground hover:text-foreground'
                 )}
-                aria-current={index === breadcrumbs.length - 1 ? "page" : undefined}
+                aria-current={
+                  index === breadcrumbs.length - 1 ? 'page' : undefined
+                }
               >
                 {crumb.label}
               </span>
@@ -271,34 +303,34 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           ))}
         </nav>
         {/* Mobile: Just show current page */}
-        <span className="sm:hidden font-medium text-foreground text-sm">
+        <span className='text-sm font-medium text-foreground sm:hidden'>
           {breadcrumbs[breadcrumbs.length - 1].label}
         </span>
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className='flex items-center gap-1 sm:gap-2'>
         {/* Search */}
-        <div className="hidden lg:block">
+        <div className='hidden lg:block'>
           <SearchInput />
         </div>
-        
+
         {/* Mobile/tablet search button */}
         <Button
-          variant="ghost"
-          size="icon-sm"
-          className="lg:hidden text-muted-foreground hover:text-foreground"
-          aria-label="Search"
+          variant='ghost'
+          size='icon-sm'
+          className='text-muted-foreground hover:text-foreground lg:hidden'
+          aria-label='Search'
         >
-          <Icons.search className="h-5 w-5" strokeWidth={1.5} />
+          <Icons.search className='h-5 w-5' strokeWidth={1.5} />
         </Button>
-        
+
         {/* Notifications */}
         <NotificationCenter />
-        
+
         {/* Divider */}
-        <div className="hidden lg:block h-6 w-px bg-border/60 mx-1" />
-        
+        <div className='mx-1 hidden h-6 w-px bg-border/60 lg:block' />
+
         {/* User menu */}
         <UserMenu />
       </div>

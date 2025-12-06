@@ -45,11 +45,26 @@ const mockNotifications: Notification[] = [
   },
 ]
 
-const typeConfig: Record<NotificationType, { icon: React.ElementType; color: string; bg: string }> = {
+const typeConfig: Record<
+  NotificationType,
+  { icon: React.ElementType; color: string; bg: string }
+> = {
   info: { icon: Icons.info, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-  success: { icon: Icons.checkCircle, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-  warning: { icon: Icons.alertTriangle, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-  error: { icon: Icons.alertCircle, color: 'text-red-500', bg: 'bg-red-500/10' },
+  success: {
+    icon: Icons.checkCircle,
+    color: 'text-emerald-500',
+    bg: 'bg-emerald-500/10',
+  },
+  warning: {
+    icon: Icons.alertTriangle,
+    color: 'text-amber-500',
+    bg: 'bg-amber-500/10',
+  },
+  error: {
+    icon: Icons.alertCircle,
+    color: 'text-red-500',
+    bg: 'bg-red-500/10',
+  },
 }
 
 function formatRelativeTime(date: Date): string {
@@ -71,42 +86,47 @@ interface NotificationItemProps {
   onMarkAsRead: (id: string) => void
 }
 
-function NotificationItem({ notification, onMarkAsRead }: NotificationItemProps) {
+function NotificationItem({
+  notification,
+  onMarkAsRead,
+}: NotificationItemProps) {
   const config = typeConfig[notification.type]
   const Icon = config.icon
 
   return (
     <div
       className={cn(
-        "flex gap-3 p-3 rounded-xl cursor-pointer",
-        "transition-all duration-200 ease-out",
-        "hover:scale-[1.02] active:scale-[0.98]",
+        'flex cursor-pointer gap-3 rounded-xl p-3',
+        'transition-all duration-200 ease-out',
+        'hover:scale-[1.02] active:scale-[0.98]',
         notification.read
-          ? "opacity-60 hover:opacity-100"
-          : "hover:bg-brand-cornflower/5 hover:shadow-sm"
+          ? 'opacity-60 hover:opacity-100'
+          : 'hover:bg-brand-cornflower/5 hover:shadow-sm'
       )}
       onClick={() => onMarkAsRead(notification.id)}
     >
-      <div className={cn(
-        "flex-shrink-0 p-2 rounded-lg transition-transform duration-200",
-        config.bg,
-        "group-hover:scale-110"
-      )}>
-        <Icon className={cn("h-4 w-4", config.color)} strokeWidth={1.5} />
+      <div
+        className={cn(
+          'flex-shrink-0 rounded-lg p-2 transition-transform duration-200',
+          config.bg,
+          'group-hover:scale-110'
+        )}
+      >
+        <Icon className={cn('h-4 w-4', config.color)} strokeWidth={1.5} />
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-medium text-foreground truncate">
+      <div className='min-w-0 flex-1'>
+        <div className='flex items-start justify-between gap-2'>
+          <p className='truncate text-sm font-medium text-foreground'>
             {notification.title}
           </p>
           {!notification.read && (
-            <span className="h-2 w-2 rounded-full bg-brand-cornflower shrink-0 mt-1.5 animate-pulse" />
+            <span className='mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-brand-cornflower' />
           )}
         </div>
-        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+        <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
           {notification.message}
         </p>
-        <p className="text-[10px] text-muted-foreground/60 mt-1">
+        <p className='mt-1 text-[10px] text-muted-foreground/60'>
           {formatRelativeTime(notification.timestamp)}
         </p>
       </div>
@@ -122,17 +142,20 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
   const [isOpen, setIsOpen] = React.useState(false)
   const [notifications, setNotifications] = React.useState(mockNotifications)
   const dropdownRef = React.useRef<HTMLDivElement>(null)
-  
+
   const unreadCount = notifications.filter((n) => !n.read).length
 
   // Close on click outside
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false)
       }
     }
-    
+
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
@@ -148,24 +171,26 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className='relative' ref={dropdownRef}>
       {/* Trigger */}
       {trigger || (
         <Button
-          variant="ghost"
-          size="icon"
+          variant='ghost'
+          size='icon'
           onClick={() => setIsOpen(!isOpen)}
-          className="relative rounded-full text-muted-foreground hover:text-foreground"
+          className='relative rounded-full text-muted-foreground hover:text-foreground'
         >
-          <Icons.bell className="h-5 w-5" strokeWidth={1.5} />
+          <Icons.bell className='h-5 w-5' strokeWidth={1.5} />
           {unreadCount > 0 && (
-            <span className={cn(
-              "absolute -right-0.5 -top-0.5",
-              "flex h-4 min-w-4 items-center justify-center",
-              "rounded-full bg-destructive px-1",
-              "text-[10px] font-semibold text-white",
-              "animate-badge-bounce"
-            )}>
+            <span
+              className={cn(
+                'absolute -right-0.5 -top-0.5',
+                'flex h-4 min-w-4 items-center justify-center',
+                'rounded-full bg-destructive px-1',
+                'text-[10px] font-semibold text-white',
+                'animate-badge-bounce'
+              )}
+            >
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -176,25 +201,25 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
       {isOpen && (
         <div
           className={cn(
-            "absolute right-0 top-full mt-2 z-dropdown",
-            "w-80 max-h-[400px]",
-            "rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.05]",
-            "shadow-float-lg",
-            "overflow-hidden",
-            "animate-fade-down"
+            'absolute right-0 top-full z-dropdown mt-2',
+            'max-h-[400px] w-80',
+            'rounded-2xl',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.05]',
+            'shadow-float-lg',
+            'overflow-hidden',
+            'animate-fade-down'
           )}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-            <h3 className="font-display font-semibold text-foreground">
+          <div className='flex items-center justify-between border-b border-border/50 px-4 py-3'>
+            <h3 className='font-display font-semibold text-foreground'>
               Notifications
             </h3>
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-xs text-brand-cornflower hover:underline"
+                className='text-xs text-brand-cornflower hover:underline'
               >
                 Mark all as read
               </button>
@@ -202,19 +227,21 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
           </div>
 
           {/* Notification list */}
-          <div className="overflow-y-auto max-h-[300px] p-2">
+          <div className='max-h-[300px] overflow-y-auto p-2'>
             {notifications.length === 0 ? (
-              <div className="py-8 text-center">
-                <div className="mx-auto w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-                  <Icons.checkCircle className="h-6 w-6 text-muted-foreground" />
+              <div className='py-8 text-center'>
+                <div className='mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted/50'>
+                  <Icons.checkCircle className='h-6 w-6 text-muted-foreground' />
                 </div>
-                <p className="text-sm font-medium text-foreground">All caught up!</p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className='text-sm font-medium text-foreground'>
+                  All caught up!
+                </p>
+                <p className='mt-1 text-xs text-muted-foreground'>
                   No new notifications
                 </p>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className='space-y-1'>
                 {notifications.map((notification) => (
                   <NotificationItem
                     key={notification.id}
@@ -228,12 +255,12 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
 
           {/* Footer */}
           {notifications.length > 0 && (
-            <div className="border-t border-border/50 p-2">
+            <div className='border-t border-border/50 p-2'>
               <button
                 className={cn(
-                  "w-full py-2 rounded-lg text-sm font-medium",
-                  "text-brand-navy hover:bg-black/[0.02]",
-                  "transition-colors"
+                  'w-full rounded-lg py-2 text-sm font-medium',
+                  'text-brand-navy hover:bg-black/[0.02]',
+                  'transition-colors'
                 )}
               >
                 View all notifications
@@ -247,4 +274,3 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
 }
 
 export default NotificationCenter
-

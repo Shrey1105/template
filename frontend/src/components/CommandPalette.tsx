@@ -14,27 +14,72 @@ interface CommandPaletteProps {
 // Recent items (would come from localStorage/state in real app)
 const recentItems = [
   { id: 'recent-1', label: 'Dashboard', icon: Icons.dashboard, href: '/' },
-  { id: 'recent-2', label: 'Run Diagnostics', icon: Icons.activity, action: 'diagnostics' },
+  {
+    id: 'recent-2',
+    label: 'Run Diagnostics',
+    icon: Icons.activity,
+    action: 'diagnostics',
+  },
 ]
 
 // Navigation items
 const navigationItems = [
-  { id: 'dashboard', label: 'Go to Dashboard', icon: Icons.dashboard, href: '/' },
-  { id: 'workbench', label: 'Go to Workbench', icon: Icons.workbench, href: '/workbench' },
-  { id: 'settings', label: 'Go to Settings', icon: Icons.settings, href: '/settings' },
-  { id: 'brand', label: 'Go to Brand & Design', icon: Icons.palette, href: '/brand' },
+  {
+    id: 'dashboard',
+    label: 'Go to Dashboard',
+    icon: Icons.dashboard,
+    href: '/',
+  },
+  {
+    id: 'workbench',
+    label: 'Go to Workbench',
+    icon: Icons.workbench,
+    href: '/workbench',
+  },
+  {
+    id: 'settings',
+    label: 'Go to Settings',
+    icon: Icons.settings,
+    href: '/settings',
+  },
+  {
+    id: 'brand',
+    label: 'Go to Brand & Design',
+    icon: Icons.palette,
+    href: '/brand',
+  },
 ]
 
 // Action items
 const actionItems = [
-  { id: 'new-task', label: 'Create New Task', icon: Icons.plus, action: 'new-task' },
-  { id: 'run-diagnostics', label: 'Run Diagnostics', icon: Icons.activity, action: 'diagnostics' },
-  { id: 'refresh', label: 'Refresh Data', icon: Icons.refresh, action: 'refresh' },
+  {
+    id: 'new-task',
+    label: 'Create New Task',
+    icon: Icons.plus,
+    action: 'new-task',
+  },
+  {
+    id: 'run-diagnostics',
+    label: 'Run Diagnostics',
+    icon: Icons.activity,
+    action: 'diagnostics',
+  },
+  {
+    id: 'refresh',
+    label: 'Refresh Data',
+    icon: Icons.refresh,
+    action: 'refresh',
+  },
 ]
 
 // Settings items
 const settingsItems = [
-  { id: 'settings', label: 'Open Settings', icon: Icons.settings, href: '/settings' },
+  {
+    id: 'settings',
+    label: 'Open Settings',
+    icon: Icons.settings,
+    href: '/settings',
+  },
   { id: 'help', label: 'Help & Support', icon: Icons.help, action: 'help' },
 ]
 
@@ -61,7 +106,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const debouncedSearch = useDebounce(search, 150)
   const router = useRouter()
   const inputRef = React.useRef<HTMLInputElement>(null)
-  
+
   const controlledOpen = open !== undefined ? open : isOpen
   const setControlledOpen = onOpenChange || setIsOpen
 
@@ -79,7 +124,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         setControlledOpen(false)
       }
     }
-    
+
     document.addEventListener('keydown', down)
     return () => document.removeEventListener('keydown', down)
   }, [controlledOpen, setControlledOpen])
@@ -99,7 +144,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const handleSelect = (item: { href?: string; action?: string }) => {
     setControlledOpen(false)
     setSearch('')
-    
+
     if (item.href) {
       router.push(item.href)
     } else if (item.action) {
@@ -128,82 +173,88 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-modal-backdrop",
-          "bg-brand-navy/20 backdrop-blur-sm",
-          "animate-fade-in"
+          'fixed inset-0 z-modal-backdrop',
+          'bg-brand-navy/20 backdrop-blur-sm',
+          'animate-fade-in'
         )}
         onClick={() => setControlledOpen(false)}
-        aria-hidden="true"
+        aria-hidden='true'
       />
-      
+
       {/* Command Dialog */}
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
+        role='dialog'
+        aria-modal='true'
+        aria-label='Command palette'
         className={cn(
-          "fixed left-1/2 top-[20%] z-modal",
-          "-translate-x-1/2",
-          "w-full max-w-xl mx-4",
-          "animate-scale-in"
+          'fixed left-1/2 top-[20%] z-modal',
+          '-translate-x-1/2',
+          'mx-4 w-full max-w-xl',
+          'animate-scale-in'
         )}
       >
         <Command
           className={cn(
-            "rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.05]",
-            "shadow-float-lg",
-            "overflow-hidden"
+            'rounded-2xl',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.05]',
+            'shadow-float-lg',
+            'overflow-hidden'
           )}
           loop
         >
           {/* Search Input */}
-          <div className="flex items-center border-b border-border/50 px-4">
-            <Icons.search className="h-4 w-4 text-muted-foreground shrink-0" />
+          <div className='flex items-center border-b border-border/50 px-4'>
+            <Icons.search className='h-4 w-4 shrink-0 text-muted-foreground' />
             <Command.Input
               ref={inputRef}
               value={search}
               onValueChange={setSearch}
-              placeholder="Type a command or search..."
+              placeholder='Type a command or search...'
               className={cn(
-                "flex-1 h-14 px-3",
-                "bg-transparent text-foreground",
-                "placeholder:text-muted-foreground",
-                "focus:outline-none"
+                'h-14 flex-1 px-3',
+                'bg-transparent text-foreground',
+                'placeholder:text-muted-foreground',
+                'focus:outline-none'
               )}
             />
-            <kbd className="hidden sm:inline-flex h-6 items-center rounded border border-border/50 bg-muted/50 px-2 text-xs text-muted-foreground">
+            <kbd className='hidden h-6 items-center rounded border border-border/50 bg-muted/50 px-2 text-xs text-muted-foreground sm:inline-flex'>
               ESC
             </kbd>
           </div>
 
           {/* Results */}
-          <Command.List 
-            className="max-h-[300px] overflow-y-auto p-2"
-            aria-live="polite"
+          <Command.List
+            className='max-h-[300px] overflow-y-auto p-2'
+            aria-live='polite'
           >
-            <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
+            <Command.Empty className='py-6 text-center text-sm text-muted-foreground'>
               No results found.
             </Command.Empty>
 
             {/* Recent - only show when no search */}
             {!debouncedSearch && (
-              <Command.Group heading="Recent" className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+              <Command.Group
+                heading='Recent'
+                className='px-2 py-1.5 text-xs font-semibold text-muted-foreground'
+              >
                 {recentItems.map((item) => (
                   <Command.Item
                     key={item.id}
                     value={`recent-${item.label}`}
                     onSelect={() => handleSelect(item)}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                      "text-sm text-foreground",
-                      "aria-selected:bg-brand-navy aria-selected:text-white",
-                      "transition-colors"
+                      'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5',
+                      'text-sm text-foreground',
+                      'aria-selected:bg-brand-navy aria-selected:text-white',
+                      'transition-colors'
                     )}
                   >
-                    <Icons.clock className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                    <item.icon className="h-4 w-4" strokeWidth={1.5} />
+                    <Icons.clock
+                      className='h-4 w-4 text-muted-foreground'
+                      strokeWidth={1.5}
+                    />
+                    <item.icon className='h-4 w-4' strokeWidth={1.5} />
                     <span>{item.label}</span>
                   </Command.Item>
                 ))}
@@ -211,60 +262,69 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             )}
 
             {/* Navigation */}
-            <Command.Group heading="Navigation" className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+            <Command.Group
+              heading='Navigation'
+              className='px-2 py-1.5 text-xs font-semibold text-muted-foreground'
+            >
               {navigationItems.map((item) => (
                 <Command.Item
                   key={item.id}
                   value={item.label}
                   onSelect={() => handleSelect(item)}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                    "text-sm text-foreground",
-                    "aria-selected:bg-brand-navy aria-selected:text-white",
-                    "transition-colors"
+                    'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5',
+                    'text-sm text-foreground',
+                    'aria-selected:bg-brand-navy aria-selected:text-white',
+                    'transition-colors'
                   )}
                 >
-                  <item.icon className="h-4 w-4" strokeWidth={1.5} />
+                  <item.icon className='h-4 w-4' strokeWidth={1.5} />
                   <span>{item.label}</span>
                 </Command.Item>
               ))}
             </Command.Group>
 
             {/* Actions */}
-            <Command.Group heading="Actions" className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+            <Command.Group
+              heading='Actions'
+              className='px-2 py-1.5 text-xs font-semibold text-muted-foreground'
+            >
               {actionItems.map((item) => (
                 <Command.Item
                   key={item.id}
                   value={item.label}
                   onSelect={() => handleSelect(item)}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                    "text-sm text-foreground",
-                    "aria-selected:bg-brand-navy aria-selected:text-white",
-                    "transition-colors"
+                    'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5',
+                    'text-sm text-foreground',
+                    'aria-selected:bg-brand-navy aria-selected:text-white',
+                    'transition-colors'
                   )}
                 >
-                  <item.icon className="h-4 w-4" strokeWidth={1.5} />
+                  <item.icon className='h-4 w-4' strokeWidth={1.5} />
                   <span>{item.label}</span>
                 </Command.Item>
               ))}
             </Command.Group>
 
             {/* Settings */}
-            <Command.Group heading="Settings" className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+            <Command.Group
+              heading='Settings'
+              className='px-2 py-1.5 text-xs font-semibold text-muted-foreground'
+            >
               {settingsItems.map((item) => (
                 <Command.Item
                   key={item.id}
                   value={item.label}
                   onSelect={() => handleSelect(item)}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                    "text-sm text-foreground",
-                    "aria-selected:bg-brand-navy aria-selected:text-white",
-                    "transition-colors"
+                    'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5',
+                    'text-sm text-foreground',
+                    'aria-selected:bg-brand-navy aria-selected:text-white',
+                    'transition-colors'
                   )}
                 >
-                  <item.icon className="h-4 w-4" strokeWidth={1.5} />
+                  <item.icon className='h-4 w-4' strokeWidth={1.5} />
                   <span>{item.label}</span>
                 </Command.Item>
               ))}
@@ -272,19 +332,25 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </Command.List>
 
           {/* Footer */}
-          <div className="flex items-center justify-between border-t border-border/50 px-4 py-2 text-xs text-muted-foreground">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1">
-                <kbd className="rounded border border-border/50 bg-muted/50 px-1">↑↓</kbd>
+          <div className='flex items-center justify-between border-t border-border/50 px-4 py-2 text-xs text-muted-foreground'>
+            <div className='flex items-center gap-4'>
+              <span className='flex items-center gap-1'>
+                <kbd className='rounded border border-border/50 bg-muted/50 px-1'>
+                  ↑↓
+                </kbd>
                 Navigate
               </span>
-              <span className="flex items-center gap-1">
-                <kbd className="rounded border border-border/50 bg-muted/50 px-1">↵</kbd>
+              <span className='flex items-center gap-1'>
+                <kbd className='rounded border border-border/50 bg-muted/50 px-1'>
+                  ↵
+                </kbd>
                 Select
               </span>
             </div>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-border/50 bg-muted/50 px-1">ESC</kbd>
+            <span className='flex items-center gap-1'>
+              <kbd className='rounded border border-border/50 bg-muted/50 px-1'>
+                ESC
+              </kbd>
               Close
             </span>
           </div>
@@ -297,7 +363,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 // Hook to use command palette
 export function useCommandPalette() {
   const [open, setOpen] = React.useState(false)
-  
+
   return {
     open,
     setOpen,

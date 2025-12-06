@@ -49,22 +49,29 @@ preload_app = True
 reload = False
 daemon = False
 
+
 # Worker lifecycle hooks
 def on_starting(server):
     """Called just before the master process is initialized."""
     import logging
+
     logging.info(f"🚀 Starting Gunicorn with {workers} workers (CPUs: {_cpu_count})")
+
 
 def pre_fork(server, worker):
     """Called just before a worker is forked."""
     pass
 
+
 def post_fork(server, worker):
     """Called just after a worker has been forked."""
     import logging
+
     logging.info(f"👷 Worker {worker.pid} spawned")
+
 
 def worker_exit(server, worker):
     """Called just after a worker has been exited."""
     import logging
+
     logging.info(f"👋 Worker {worker.pid} exited")

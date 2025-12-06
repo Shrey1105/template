@@ -27,10 +27,12 @@ KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 IS_AUTH_DEBUG = os.getenv("SUPERVITY_AUTH_DEBUG", "false").lower() == "true"
 
 # Ensure no trailing slash
-if KEYCLOAK_SERVER_URL and KEYCLOAK_SERVER_URL.endswith('/'):
-    KEYCLOAK_SERVER_URL = KEYCLOAK_SERVER_URL.rstrip('/')
+if KEYCLOAK_SERVER_URL and KEYCLOAK_SERVER_URL.endswith("/"):
+    KEYCLOAK_SERVER_URL = KEYCLOAK_SERVER_URL.rstrip("/")
 
-jwks_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+jwks_url = (
+    f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+)
 introspection_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
 
 log.info(f"Keycloak configured with server URL: {KEYCLOAK_SERVER_URL}")
@@ -131,12 +133,15 @@ def verify_access(
     endpoint perform the check manually.
     """
     request_path = request.url.path
-    
+
     # Dynamically get the base_path from the environment (same as in authz.py)
     base_path = os.getenv("BASE_PATH", "")
 
     # Check if the path is whitelisted as public (same logic as AuthzEngine.check)
-    if any(re.fullmatch(f"{base_path}{p}", request_path) for p in authz_engine._public_paths):
+    if any(
+        re.fullmatch(f"{base_path}{p}", request_path)
+        for p in authz_engine._public_paths
+    ):
         return
 
     for rule_path, rule in authz_engine._authz_rules.items():

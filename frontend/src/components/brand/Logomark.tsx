@@ -16,15 +16,20 @@ interface LogomarkProps {
  * The Supervity "S" logomark.
  * Use `variant="dark"` on light backgrounds, `variant="light"` on dark backgrounds.
  */
-export function Logomark({ className, variant = 'dark', size = 40 }: LogomarkProps) {
-  const src = variant === 'light' 
-    ? '/logos/logomark-light.svg' 
-    : '/logos/logomark-dark.svg'
+export function Logomark({
+  className,
+  variant = 'dark',
+  size = 40,
+}: LogomarkProps) {
+  const src =
+    variant === 'light'
+      ? '/logos/logomark-light.svg'
+      : '/logos/logomark-dark.svg'
 
   return (
     <Image
       src={src}
-      alt="Supervity"
+      alt='Supervity'
       width={size}
       height={size}
       className={cn('shrink-0', className)}
@@ -34,4 +39,3 @@ export function Logomark({ className, variant = 'dark', size = 40 }: LogomarkPro
 }
 
 export default Logomark
-

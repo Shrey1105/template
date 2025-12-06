@@ -42,18 +42,18 @@ function NavLink({ href, icon: Icon, children, onClick }: NavLinkProps) {
       href={href}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3 rounded-xl px-4 py-3",
-        "text-base font-medium transition-all duration-200",
+        'flex items-center gap-3 rounded-xl px-4 py-3',
+        'text-base font-medium transition-all duration-200',
         isActive
-          ? "bg-brand-navy text-white"
-          : "text-brand-muted hover:bg-black/[0.04] hover:text-brand-navy"
+          ? 'bg-brand-navy text-white'
+          : 'text-brand-muted hover:bg-black/[0.04] hover:text-brand-navy'
       )}
     >
-      <Icon 
+      <Icon
         strokeWidth={1.5}
         className={cn(
-          "h-5 w-5 shrink-0",
-          isActive ? "text-white" : "text-brand-muted"
+          'h-5 w-5 shrink-0',
+          isActive ? 'text-white' : 'text-brand-muted'
         )}
       />
       <span>{children}</span>
@@ -72,13 +72,13 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
-    
+
     if (isOpen) {
       document.addEventListener('keydown', handleEscape)
       // Prevent body scroll when open
       document.body.style.overflow = 'hidden'
     }
-    
+
     return () => {
       document.removeEventListener('keydown', handleEscape)
       document.body.style.overflow = ''
@@ -92,63 +92,73 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-modal-backdrop md:hidden",
-          "bg-brand-navy/20 backdrop-blur-sm",
-          "animate-fade-in"
+          'fixed inset-0 z-modal-backdrop md:hidden',
+          'bg-brand-navy/20 backdrop-blur-sm',
+          'animate-fade-in'
         )}
         onClick={onClose}
-        aria-hidden="true"
+        aria-hidden='true'
       />
-      
+
       {/* Drawer */}
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile navigation"
+        role='dialog'
+        aria-modal='true'
+        aria-label='Mobile navigation'
         className={cn(
-          "fixed left-0 top-0 bottom-0 z-modal md:hidden",
-          "w-72 max-w-[80vw]",
-          "bg-white/95 backdrop-blur-xl",
-          "border-r border-black/[0.06]",
-          "shadow-float-lg",
-          "animate-slide-in-left"
+          'fixed bottom-0 left-0 top-0 z-modal md:hidden',
+          'w-72 max-w-[80vw]',
+          'bg-white/95 backdrop-blur-xl',
+          'border-r border-black/[0.06]',
+          'shadow-float-lg',
+          'animate-slide-in-left'
         )}
       >
-        <div className="flex flex-col h-full">
+        <div className='flex h-full flex-col'>
           {/* Header */}
-          <div className="flex items-center justify-between h-20 px-4 border-b border-black/[0.04]">
-            <Link href="/" className="flex items-center gap-3" onClick={onClose}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy shadow-soft">
-                <Logomark variant="light" size={24} />
+          <div className='flex h-20 items-center justify-between border-b border-black/[0.04] px-4'>
+            <Link
+              href='/'
+              className='flex items-center gap-3'
+              onClick={onClose}
+            >
+              <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy shadow-soft'>
+                <Logomark variant='light' size={24} />
               </div>
-              <div className="flex flex-col">
-                <span className="font-display text-lg font-bold tracking-tight text-brand-navy">
+              <div className='flex flex-col'>
+                <span className='font-display text-lg font-bold tracking-tight text-brand-navy'>
                   Supervity
                 </span>
-                <span className="text-[10px] font-medium uppercase tracking-widest text-brand-muted">
+                <span className='text-[10px] font-medium uppercase tracking-widest text-brand-muted'>
                   Command Center
                 </span>
               </div>
             </Link>
             <Button
-              variant="ghost"
-              size="icon"
+              variant='ghost'
+              size='icon'
               onClick={onClose}
-              className="text-brand-muted hover:text-brand-navy"
-              aria-label="Close navigation"
+              className='text-brand-muted hover:text-brand-navy'
+              aria-label='Close navigation'
             >
-              <Icons.close className="h-5 w-5" />
+              <Icons.close className='h-5 w-5' />
             </Button>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto p-4" aria-label="Mobile navigation">
+          <nav
+            className='flex-1 overflow-y-auto p-4'
+            aria-label='Mobile navigation'
+          >
             {navItems.map((section, sectionIndex) => (
-              <div key={section.title} className={cn(sectionIndex > 0 && "mt-6")}>
-                <p className="mb-2 px-4 text-[10px] font-semibold uppercase tracking-widest text-brand-muted/70">
+              <div
+                key={section.title}
+                className={cn(sectionIndex > 0 && 'mt-6')}
+              >
+                <p className='mb-2 px-4 text-[10px] font-semibold uppercase tracking-widest text-brand-muted/70'>
                   {section.title}
                 </p>
-                <div className="space-y-1">
+                <div className='space-y-1'>
                   {section.items.map((item) => (
                     <NavLink
                       key={item.href}
@@ -172,7 +182,7 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
 // Hook for mobile sidebar state
 export function useMobileSidebar() {
   const [isOpen, setIsOpen] = useState(false)
-  
+
   return {
     isOpen,
     open: () => setIsOpen(true),
@@ -182,4 +192,3 @@ export function useMobileSidebar() {
 }
 
 export default MobileSidebar
-

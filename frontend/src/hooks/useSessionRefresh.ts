@@ -13,7 +13,9 @@ export function useSessionRefresh() {
   useEffect(() => {
     // Check if there's a refresh error in the session
     if (session?.error === 'RefreshAccessTokenError') {
-      console.log('[Session] Token refresh failed. Triggering re-authentication...')
+      console.log(
+        '[Session] Token refresh failed. Triggering re-authentication...'
+      )
       // Automatically sign in again to get fresh tokens
       signIn('keycloak')
     }

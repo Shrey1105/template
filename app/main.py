@@ -15,10 +15,10 @@ from . import models, schemas
 from .core.database import get_db
 # Import the logging setup function
 from .core.logging_config import setup_logging
+# Import storage
+from .core.storage import StorageBackend, get_storage_dependency
 # Import the authentication dependency and the authorization engine instance
 from .security import authz_engine, get_current_user, verify_access
-# Import storage
-from .core.storage import get_storage_dependency, StorageBackend
 
 # --- Logger Initialization ---
 # Get a logger for this module
@@ -206,10 +206,11 @@ def get_secure_asset(
 # For additional context-aware scenarios, see the authorization documentation
 
 
-# --- FILE STORAGE ENDPOINTS ---
-from fastapi import UploadFile, File
-from fastapi.responses import Response, StreamingResponse
 import io
+
+# --- FILE STORAGE ENDPOINTS ---
+from fastapi import File, UploadFile
+from fastapi.responses import Response, StreamingResponse
 
 
 # IMPORTANT: List route MUST come before path-based routes to avoid catch-all matching
@@ -254,14 +255,18 @@ async def download_file(
         data = await storage.download(file_path)
         # Determine content type from extension
         import mimetypes
+
         content_type, _ = mimetypes.guess_type(file_path)
         return Response(
             content=data,
             media_type=content_type or "application/octet-stream",
-            headers={"Content-Disposition": f"inline; filename={file_path.split('/')[-1]}"}
+            headers={
+                "Content-Disposition": f"inline; filename={file_path.split('/')[-1]}"
+            },
         )
     except FileNotFoundError:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="File not found")
 
 
@@ -275,6 +280,7 @@ async def delete_file(
     deleted = await storage.delete(file_path)
     if not deleted:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="File not found")
     return {"deleted": file_path}
 

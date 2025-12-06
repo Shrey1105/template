@@ -8,7 +8,7 @@ import { Icons } from './icons'
 export function ToastProvider() {
   return (
     <Toaster
-      position="bottom-right"
+      position='bottom-right'
       gutter={12}
       containerStyle={{
         bottom: 24,
@@ -52,27 +52,32 @@ export const toast = {
       (t) => (
         <div
           className={cn(
-            "flex items-start gap-3 p-4 rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.03]",
-            "shadow-float",
-            t.visible ? "animate-slide-in-right" : "animate-fade-out"
+            'flex items-start gap-3 rounded-2xl p-4',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.03]',
+            'shadow-float',
+            t.visible ? 'animate-slide-in-right' : 'animate-fade-out'
           )}
         >
-          <div className="flex-shrink-0 p-1.5 rounded-lg bg-emerald-500/10">
-            <Icons.checkCircle className="h-5 w-5 text-emerald-500" strokeWidth={1.5} />
+          <div className='flex-shrink-0 rounded-lg bg-emerald-500/10 p-1.5'>
+            <Icons.checkCircle
+              className='h-5 w-5 text-emerald-500'
+              strokeWidth={1.5}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground">{message}</p>
+          <div className='min-w-0 flex-1'>
+            <p className='text-sm font-medium text-foreground'>{message}</p>
             {options?.description && (
-              <p className="mt-1 text-xs text-muted-foreground">{options.description}</p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                {options.description}
+              </p>
             )}
           </div>
           <button
             onClick={() => hotToast.dismiss(t.id)}
-            className="flex-shrink-0 p-1 rounded-lg hover:bg-black/[0.04] transition-colors"
+            className='flex-shrink-0 rounded-lg p-1 transition-colors hover:bg-black/[0.04]'
           >
-            <Icons.close className="h-4 w-4 text-muted-foreground" />
+            <Icons.close className='h-4 w-4 text-muted-foreground' />
           </button>
         </div>
       ),
@@ -85,27 +90,32 @@ export const toast = {
       (t) => (
         <div
           className={cn(
-            "flex items-start gap-3 p-4 rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.03]",
-            "shadow-float",
-            t.visible ? "animate-slide-in-right" : "animate-fade-out"
+            'flex items-start gap-3 rounded-2xl p-4',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.03]',
+            'shadow-float',
+            t.visible ? 'animate-slide-in-right' : 'animate-fade-out'
           )}
         >
-          <div className="flex-shrink-0 p-1.5 rounded-lg bg-red-500/10">
-            <Icons.alertCircle className="h-5 w-5 text-red-500" strokeWidth={1.5} />
+          <div className='flex-shrink-0 rounded-lg bg-red-500/10 p-1.5'>
+            <Icons.alertCircle
+              className='h-5 w-5 text-red-500'
+              strokeWidth={1.5}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground">{message}</p>
+          <div className='min-w-0 flex-1'>
+            <p className='text-sm font-medium text-foreground'>{message}</p>
             {options?.description && (
-              <p className="mt-1 text-xs text-muted-foreground">{options.description}</p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                {options.description}
+              </p>
             )}
           </div>
           <button
             onClick={() => hotToast.dismiss(t.id)}
-            className="flex-shrink-0 p-1 rounded-lg hover:bg-black/[0.04] transition-colors"
+            className='flex-shrink-0 rounded-lg p-1 transition-colors hover:bg-black/[0.04]'
           >
-            <Icons.close className="h-4 w-4 text-muted-foreground" />
+            <Icons.close className='h-4 w-4 text-muted-foreground' />
           </button>
         </div>
       ),
@@ -118,27 +128,32 @@ export const toast = {
       (t) => (
         <div
           className={cn(
-            "flex items-start gap-3 p-4 rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.03]",
-            "shadow-float",
-            t.visible ? "animate-slide-in-right" : "animate-fade-out"
+            'flex items-start gap-3 rounded-2xl p-4',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.03]',
+            'shadow-float',
+            t.visible ? 'animate-slide-in-right' : 'animate-fade-out'
           )}
         >
-          <div className="flex-shrink-0 p-1.5 rounded-lg bg-amber-500/10">
-            <Icons.alertTriangle className="h-5 w-5 text-amber-500" strokeWidth={1.5} />
+          <div className='flex-shrink-0 rounded-lg bg-amber-500/10 p-1.5'>
+            <Icons.alertTriangle
+              className='h-5 w-5 text-amber-500'
+              strokeWidth={1.5}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground">{message}</p>
+          <div className='min-w-0 flex-1'>
+            <p className='text-sm font-medium text-foreground'>{message}</p>
             {options?.description && (
-              <p className="mt-1 text-xs text-muted-foreground">{options.description}</p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                {options.description}
+              </p>
             )}
           </div>
           <button
             onClick={() => hotToast.dismiss(t.id)}
-            className="flex-shrink-0 p-1 rounded-lg hover:bg-black/[0.04] transition-colors"
+            className='flex-shrink-0 rounded-lg p-1 transition-colors hover:bg-black/[0.04]'
           >
-            <Icons.close className="h-4 w-4 text-muted-foreground" />
+            <Icons.close className='h-4 w-4 text-muted-foreground' />
           </button>
         </div>
       ),
@@ -151,27 +166,32 @@ export const toast = {
       (t) => (
         <div
           className={cn(
-            "flex items-start gap-3 p-4 rounded-2xl",
-            "bg-white/95 backdrop-blur-xl",
-            "border border-white/60 ring-1 ring-black/[0.03]",
-            "shadow-float",
-            t.visible ? "animate-slide-in-right" : "animate-fade-out"
+            'flex items-start gap-3 rounded-2xl p-4',
+            'bg-white/95 backdrop-blur-xl',
+            'border border-white/60 ring-1 ring-black/[0.03]',
+            'shadow-float',
+            t.visible ? 'animate-slide-in-right' : 'animate-fade-out'
           )}
         >
-          <div className="flex-shrink-0 p-1.5 rounded-lg bg-brand-cornflower/20">
-            <Icons.info className="h-5 w-5 text-brand-cornflower" strokeWidth={1.5} />
+          <div className='flex-shrink-0 rounded-lg bg-brand-cornflower/20 p-1.5'>
+            <Icons.info
+              className='h-5 w-5 text-brand-cornflower'
+              strokeWidth={1.5}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground">{message}</p>
+          <div className='min-w-0 flex-1'>
+            <p className='text-sm font-medium text-foreground'>{message}</p>
             {options?.description && (
-              <p className="mt-1 text-xs text-muted-foreground">{options.description}</p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                {options.description}
+              </p>
             )}
           </div>
           <button
             onClick={() => hotToast.dismiss(t.id)}
-            className="flex-shrink-0 p-1 rounded-lg hover:bg-black/[0.04] transition-colors"
+            className='flex-shrink-0 rounded-lg p-1 transition-colors hover:bg-black/[0.04]'
           >
-            <Icons.close className="h-4 w-4 text-muted-foreground" />
+            <Icons.close className='h-4 w-4 text-muted-foreground' />
           </button>
         </div>
       ),
@@ -181,10 +201,9 @@ export const toast = {
 
   // Loading toast with promise support
   promise: hotToast.promise,
-  
+
   // Dismiss
   dismiss: hotToast.dismiss,
 }
 
 export default toast
-

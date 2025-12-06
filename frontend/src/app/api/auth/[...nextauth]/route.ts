@@ -25,7 +25,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     // e.g., https://supervity-auth-xyz.a.run.app
     const keycloakServerUrl = process.env.KEYCLOAK_SERVER_URL
     const keycloakRealm = process.env.KEYCLOAK_REALM || 'supervity'
-    
+
     if (!keycloakServerUrl) {
       throw new Error('KEYCLOAK_SERVER_URL environment variable is not set')
     }
@@ -68,10 +68,10 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     }
   } catch (error) {
     log('🔴 ERROR refreshing access token.', { error })
-    
+
     // Return token with error flag - this will trigger re-authentication
-    return { 
-      ...token, 
+    return {
+      ...token,
       error: 'RefreshAccessTokenError',
       // Clear tokens to force re-auth
       accessToken: undefined,
@@ -126,10 +126,10 @@ const authOptions: AuthOptions = {
           expires_at: account.expires_at,
           expires_in: account.expires_in,
         })
-        
+
         const expiresIn = Number(account.expires_in) || 300
         const accessTokenExpires = Date.now() + expiresIn * 1000
-        
+
         return {
           ...token,
           accessToken: account.access_token,
@@ -153,42 +153,46 @@ const authOptions: AuthOptions = {
 
       // Return previous token if the access token has not expired yet (with buffer)
       if (timeUntilExpiry > bufferMs) {
-        log(`Access token still valid. Expires in ${Math.round(timeUntilExpiry / 1000)}s`)
+        log(
+          `Access token still valid. Expires in ${Math.round(timeUntilExpiry / 1000)}s`
+        )
         return token
       }
 
       // Access token has expired or will expire soon, try to refresh
-      log(`Token expiring soon (${Math.round(timeUntilExpiry / 1000)}s). Refreshing...`)
+      log(
+        `Token expiring soon (${Math.round(timeUntilExpiry / 1000)}s). Refreshing...`
+      )
       return refreshAccessToken(token)
     },
     async session({ session, token }) {
       log('Session callback triggered.')
-      
+
       // Pass token data to session
       session.accessToken = token.accessToken as string
       session.idToken = token.idToken as string
       session.error = token.error as string | undefined
-      
+
       // Include token expiry time for client-side awareness
       session.accessTokenExpires = token.accessTokenExpires as number
-      
+
       log('Returning session object to client.', {
         user: session.user,
         accessToken: session.accessToken ? 'Present' : 'Absent',
         error: session.error,
-        expiresAt: session.accessTokenExpires 
-          ? new Date(session.accessTokenExpires).toISOString() 
+        expiresAt: session.accessTokenExpires
+          ? new Date(session.accessTokenExpires).toISOString()
           : 'N/A',
       })
-      
+
       return session
     },
     async redirect({ url, baseUrl }) {
       log(`Redirect callback triggered. url: ${url}, baseUrl: ${baseUrl}`)
-      
+
       // Handle base path correctly
       const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
-      
+
       // Allows relative callback URLs
       if (url.startsWith('/')) {
         // Check if url already starts with basePath to avoid duplication
