@@ -38,6 +38,7 @@ services:
       - APP_ENV=development
       - STORAGE_BACKEND=local
       - LOCAL_STORAGE_PATH=/app/document_storage
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
     env_file:
       - .env
     depends_on:

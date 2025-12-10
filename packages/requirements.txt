@@ -8,9 +8,13 @@ python-jose[cryptography]
 requests
 geoip2
 python-multipart
+websockets
 
 # Cloud Storage
 google-cloud-storage
+
+# Gemini Live API
+google-genai
 
 # --- Development & Code Quality Tools ---
 black

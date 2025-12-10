@@ -1,10 +1,14 @@
 # app/main.py
+import asyncio
+import base64
+import json
 import logging
 import os
+import uuid
 from datetime import datetime, timezone
 
 import geoip2.database
-from fastapi import APIRouter, Depends, FastAPI, Header, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -19,6 +23,8 @@ from .core.logging_config import setup_logging
 from .core.storage import StorageBackend, get_storage_dependency
 # Import the authentication dependency and the authorization engine instance
 from .security import authz_engine, get_current_user, verify_access
+# Import Gemini Live API service
+from .services.gemini_live import GeminiLiveConfig, GeminiLiveSession, gemini_manager
 
 # --- Logger Initialization ---
 # Get a logger for this module
@@ -287,3 +293,172 @@ async def delete_file(
 
 # Include the router in the main app
 app.include_router(api_router)
+
+
+# Import ticket tools for function calling
+from .services.ticket_tools import ToolHandler
+
+
+# --- GEMINI LIVE API WEBSOCKET ENDPOINT ---
+@app.websocket(f"{base_path}/ws/voice")
+async def voice_websocket(websocket: WebSocket):
+    """
+    WebSocket endpoint for real-time voice interaction with Gemini Live API.
+
+    Protocol:
+    - Client sends: {"type": "audio", "data": "<base64_encoded_pcm_audio>"}
+    - Client sends: {"type": "text", "data": "<text_message>"}
+    - Client sends: {"type": "config", "data": {...}}  (optional, for session config)
+    - Server sends: {"type": "audio", "data": "<base64_encoded_pcm_audio>"}
+    - Server sends: {"type": "text", "data": "<transcription>"}
+    - Server sends: {"type": "status", "data": "connected|disconnected|error"}
+    - Server sends: {"type": "interrupted", "data": null}
+    - Server sends: {"type": "tool_call", "data": {"function": "...", "args": {...}, "result": {...}}}
+
+    Audio Format:
+    - Input: 16-bit PCM, 16kHz, mono
+    - Output: 16-bit PCM, 24kHz, mono
+    """
+    await websocket.accept()
+    session_id = str(uuid.uuid4())
+    log.info(f"Voice WebSocket connected: {session_id}")
+
+    # Create database session for tool calls
+    from .core.database import SessionLocal
+    db = SessionLocal()
+    tool_handler = ToolHandler(db)
+
+    # Audio output queue for sending to client
+    audio_output_queue: asyncio.Queue = asyncio.Queue()
+
+    # Callbacks for Gemini session
+    def on_audio(data: bytes):
+        """Handle audio data from Gemini."""
+        try:
+            audio_output_queue.put_nowait(data)
+        except asyncio.QueueFull:
+            log.warning("Audio output queue full, dropping audio chunk")
+
+    def on_text(text: str):
+        """Handle text transcription from Gemini."""
+        asyncio.create_task(
+            websocket.send_json({"type": "text", "data": text})
+        )
+
+    def on_interrupted():
+        """Handle model interruption."""
+        # Clear the audio queue when interrupted
+        while not audio_output_queue.empty():
+            try:
+                audio_output_queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+        asyncio.create_task(
+            websocket.send_json({"type": "interrupted", "data": None})
+        )
+
+    def on_tool_call(function_id: str, function_name: str, args: dict) -> dict:
+        """Handle tool calls from Gemini."""
+        log.info(f"Tool call: {function_name} with args: {args}")
+
+        # Execute the tool
+        result = tool_handler.handle_tool_call(function_name, args)
+
+        # Send tool call info to client for display
+        asyncio.create_task(
+            websocket.send_json({
+                "type": "tool_call",
+                "data": {
+                    "function": function_name,
+                    "args": args,
+                    "result": result,
+                }
+            })
+        )
+
+        return result
+
+    # Create Gemini session with tool support
+    gemini_session = await gemini_manager.create_session(
+        session_id=session_id,
+        on_audio=on_audio,
+        on_text=on_text,
+        on_interrupted=on_interrupted,
+        on_tool_call=on_tool_call,
+    )
+
+    async def send_audio_to_client():
+        """Task to send audio data to the WebSocket client."""
+        try:
+            while True:
+                audio_data = await audio_output_queue.get()
+                await websocket.send_json({
+                    "type": "audio",
+                    "data": base64.b64encode(audio_data).decode("utf-8")
+                })
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            log.error(f"Error sending audio to client: {e}")
+
+    send_task = None
+
+    try:
+        # Connect to Gemini
+        connected = await gemini_session.connect()
+        if not connected:
+            await websocket.send_json({
+                "type": "status",
+                "data": "error",
+                "message": "Failed to connect to Gemini Live API"
+            })
+            await websocket.close()
+            return
+
+        await websocket.send_json({"type": "status", "data": "connected"})
+
+        # Start audio sending task
+        send_task = asyncio.create_task(send_audio_to_client())
+
+        # Main message loop
+        while True:
+            message = await websocket.receive_json()
+            msg_type = message.get("type")
+            msg_data = message.get("data")
+
+            if msg_type == "audio":
+                # Decode base64 audio and send to Gemini
+                audio_bytes = base64.b64decode(msg_data)
+                await gemini_session.send_audio(audio_bytes)
+
+            elif msg_type == "text":
+                # Send text message to Gemini
+                await gemini_session.send_text(msg_data)
+
+            elif msg_type == "ping":
+                # Respond to ping for keepalive
+                await websocket.send_json({"type": "pong"})
+
+    except WebSocketDisconnect:
+        log.info(f"Voice WebSocket disconnected: {session_id}")
+    except Exception as e:
+        log.error(f"Voice WebSocket error: {e}")
+        try:
+            await websocket.send_json({
+                "type": "status",
+                "data": "error",
+                "message": str(e)
+            })
+        except Exception:
+            pass
+    finally:
+        # Cleanup
+        if send_task:
+            send_task.cancel()
+            try:
+                await send_task
+            except asyncio.CancelledError:
+                pass
+        await gemini_manager.close_session(session_id)
+        db.close()
+        log.info(f"Voice session cleaned up: {session_id}")

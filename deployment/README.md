@@ -183,6 +183,9 @@ DB_NAME=template_cc_app               # Database name
 DB_USER=postgres                      # Database user
 DB_PASSWORD=xxx                       # Database password (use strong password!)
 
+# Gemini Live API (Voice Assistant)
+GEMINI_API_KEY=xxx                   # Google AI Studio API key for Gemini Live API
+
 # Cloud Storage
 GCS_BUCKET=your-bucket-name           # GCS bucket for file uploads
 GCS_PREFIX=template-cc/files          # Folder path within bucket
@@ -215,6 +218,7 @@ The following secrets are stored in Secret Manager:
 | `template-cc-database-url` | PostgreSQL connection string (Cloud SQL Connector format) |
 | `template-cc-keycloak-secret` | Keycloak client secret |
 | `template-cc-nextauth-secret` | NextAuth.js secret |
+| `template-cc-gemini-api-key` | Gemini Live API key for voice assistant |
 
 ## Database Security
 

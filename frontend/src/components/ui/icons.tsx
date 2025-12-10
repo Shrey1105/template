@@ -59,6 +59,14 @@ import {
   Share2,
   Download,
   Upload,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Phone,
+  PhoneOff,
+  Radio,
+  Waves,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -149,6 +157,16 @@ export const Icons = {
   heart: Heart,
   bookmark: Bookmark,
   palette: Palette,
+
+  // Voice & Audio
+  mic: Mic,
+  micOff: MicOff,
+  volume: Volume2,
+  volumeOff: VolumeX,
+  phone: Phone,
+  phoneOff: PhoneOff,
+  radio: Radio,
+  waves: Waves,
 
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {

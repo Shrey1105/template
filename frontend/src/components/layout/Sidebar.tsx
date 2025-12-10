@@ -50,6 +50,7 @@ const navItems = [
     title: 'Platform',
     items: [
       { href: '/', label: 'Dashboard', icon: Icons.dashboard },
+      { href: '/voice-assistant', label: 'Voice Assistant', icon: Icons.mic },
       { href: '/workbench', label: 'Workbench', icon: Icons.workbench },
     ],
   },
