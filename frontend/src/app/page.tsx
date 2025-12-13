@@ -380,7 +380,7 @@ function SignInCard() {
               transition={{ delay: 0.4, duration: 0.4 }}
             >
               <Button
-                onClick={() => signIn('keycloak')}
+                onClick={() => signIn('keycloak', { callbackUrl: '/' })}
                 variant='gradient'
                 size='lg'
                 className='group w-full py-6 text-base'

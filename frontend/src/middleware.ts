@@ -22,8 +22,8 @@ export default withAuth(
     if (token?.error === 'RefreshAccessTokenError') {
       log('🔴 Token refresh error detected. Redirecting to sign-in.')
 
-      // Clear the session and redirect to sign in
-      const signInUrl = new URL('/api/auth/signin', req.url)
+      // Clear the session and redirect to custom sign in page
+      const signInUrl = new URL('/auth/signin', req.url)
       signInUrl.searchParams.set('callbackUrl', req.url)
 
       return NextResponse.redirect(signInUrl)
@@ -61,6 +61,7 @@ export default withAuth(
 
 export const config = {
   matcher: [
-    '/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.svg|.*\\.png|.*\\.ico).*)',
+    // Exclude: api/auth routes, auth pages, static files, and images
+    '/((?!api/auth|auth/|_next/static|_next/image|favicon.ico|.*\\.svg|.*\\.png|.*\\.ico).*)',
   ],
 }

@@ -96,6 +96,8 @@ log(`Configuring Keycloak provider with issuer: ${keycloakIssuer}`)
 const authOptions: AuthOptions = {
   providers: [
     KeycloakProvider({
+      // Override the name to hide "Keycloak" branding
+      name: 'SSO',
       clientId: process.env.KEYCLOAK_CLIENT_ID!,
       clientSecret: process.env.KEYCLOAK_CLIENT_SECRET!,
       issuer: keycloakIssuer,
@@ -108,6 +110,11 @@ const authOptions: AuthOptions = {
       },
     }),
   ],
+  // Custom pages to avoid showing default NextAuth UI with provider names
+  pages: {
+    signIn: '/auth/signin',
+    error: '/auth/error',
+  },
   // Session configuration
   session: {
     strategy: 'jwt',
