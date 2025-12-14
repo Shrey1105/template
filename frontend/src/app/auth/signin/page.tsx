@@ -168,6 +168,23 @@ function SignInContent() {
             >
               Use your organization credentials to sign in
             </motion.p>
+
+            <motion.div
+              className='pt-4 text-center'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.4 }}
+            >
+              <p className='text-sm text-muted-foreground'>
+                Don&apos;t have an account?{' '}
+                <a
+                  href='/auth/register'
+                  className='font-medium text-brand-cornflower hover:text-brand-navy transition-colors'
+                >
+                  Register here
+                </a>
+              </p>
+            </motion.div>
           </CardContent>
         </Card>
       </motion.div>

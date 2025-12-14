@@ -396,6 +396,89 @@ function SignInCard() {
   )
 }
 
+// Pending Approval Card - shown to users awaiting admin approval
+function PendingApprovalCard({ userName }: { userName?: string }) {
+  const firstName = userName?.split(' ')[0] || 'there'
+
+  return (
+    <div className='flex min-h-[500px] items-center justify-center'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+        className='w-full max-w-lg'
+      >
+        <Card className='relative overflow-hidden bg-white shadow-float-lg'>
+          <CardWatermark opacity={4} scale={1} />
+          <CardHeader className='relative z-10 space-y-4 pb-6 text-center'>
+            <motion.div
+              className='mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-amber-500 shadow-xl'
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{
+                delay: 0.2,
+                type: 'spring',
+                stiffness: 200,
+                damping: 15,
+              }}
+            >
+              <Icons.clock className='h-10 w-10 text-white' />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.4 }}
+            >
+              <CardTitle className='text-display-5 font-bold text-brand-navy'>
+                Account Pending Approval
+              </CardTitle>
+              <p className='mt-2 text-muted-foreground'>
+                Welcome, {firstName}!
+              </p>
+            </motion.div>
+          </CardHeader>
+          <CardContent className='relative z-10 space-y-6 px-8 pb-8'>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4, duration: 0.4 }}
+              className='space-y-4'
+            >
+              <div className='rounded-xl border border-amber-200 bg-amber-50 p-4 text-center'>
+                <p className='text-sm text-amber-800'>
+                  Your account has been created successfully, but it requires admin approval before you can access the full Command Center.
+                </p>
+              </div>
+
+              <div className='space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-4'>
+                <h3 className='font-medium text-gray-900'>What happens next?</h3>
+                <ul className='space-y-2 text-sm text-gray-600'>
+                  <li className='flex items-start gap-2'>
+                    <Icons.checkCircle className='mt-0.5 h-4 w-4 text-emerald-500 shrink-0' />
+                    <span>An administrator will review your registration</span>
+                  </li>
+                  <li className='flex items-start gap-2'>
+                    <Icons.checkCircle className='mt-0.5 h-4 w-4 text-emerald-500 shrink-0' />
+                    <span>You&apos;ll receive an email once approved</span>
+                  </li>
+                  <li className='flex items-start gap-2'>
+                    <Icons.checkCircle className='mt-0.5 h-4 w-4 text-emerald-500 shrink-0' />
+                    <span>Then you can access all Command Center features</span>
+                  </li>
+                </ul>
+              </div>
+
+              <p className='text-center text-xs text-muted-foreground'>
+                Need urgent access? Contact your administrator.
+              </p>
+            </motion.div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  )
+}
+
 // Main Dashboard
 export default function HomePage() {
   const { session, status } = useSessionRefresh()
@@ -406,6 +489,14 @@ export default function HomePage() {
 
   if (status !== 'authenticated') {
     return <SignInCard />
+  }
+
+  // Check if user has pending role (and not user or admin roles)
+  const roles = session?.roles || []
+  const isPending = roles.includes('pending') && !roles.includes('user') && !roles.includes('admin')
+
+  if (isPending) {
+    return <PendingApprovalCard userName={session?.user?.name || undefined} />
   }
 
   return (

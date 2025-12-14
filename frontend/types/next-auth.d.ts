@@ -8,6 +8,7 @@ declare module 'next-auth' {
     idToken?: string
     error?: string
     accessTokenExpires?: number
+    roles?: string[]
   }
 }
 

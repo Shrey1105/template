@@ -183,9 +183,38 @@ const authOptions: AuthOptions = {
       // Include token expiry time for client-side awareness
       session.accessTokenExpires = token.accessTokenExpires as number
 
+      // Decode access token to get roles
+      if (token.accessToken) {
+        try {
+          const tokenPayload = JSON.parse(
+            Buffer.from(
+              (token.accessToken as string).split('.')[1],
+              'base64'
+            ).toString()
+          )
+          // Extract realm roles from the token
+          const realmRoles = tokenPayload.realm_access?.roles || []
+          
+          // Also extract client roles (for the application client)
+          const clientId = process.env.KEYCLOAK_CLIENT_ID || ''
+          const clientRoles = tokenPayload.resource_access?.[clientId]?.roles || []
+          
+          // Merge both role sources (deduplicated)
+          const allRoles = [...new Set([...realmRoles, ...clientRoles])]
+          session.roles = allRoles
+          log('Extracted roles from token:', { realmRoles, clientRoles, allRoles })
+        } catch (error) {
+          log('Failed to decode access token for roles:', { error })
+          session.roles = []
+        }
+      } else {
+        session.roles = []
+      }
+
       log('Returning session object to client.', {
         user: session.user,
         accessToken: session.accessToken ? 'Present' : 'Absent',
+        roles: session.roles,
         error: session.error,
         expiresAt: session.accessTokenExpires
           ? new Date(session.accessTokenExpires).toISOString()

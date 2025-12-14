@@ -13,20 +13,54 @@ function log(message: string, data?: object) {
   }
 }
 
+// Helper to decode JWT and extract roles
+function getRolesFromToken(accessToken: string): string[] {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(accessToken.split('.')[1], 'base64').toString()
+    )
+    const realmRoles = payload.realm_access?.roles || []
+    const clientId = process.env.KEYCLOAK_CLIENT_ID || ''
+    const clientRoles = payload.resource_access?.[clientId]?.roles || []
+    return [...new Set([...realmRoles, ...clientRoles])]
+  } catch {
+    return []
+  }
+}
+
+// Pages that pending users ARE allowed to access
+const PENDING_ALLOWED_PATHS = ['/', '/auth', '/api/auth']
+
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token
-    log(`Running for path: ${req.nextUrl.pathname}`)
+    const pathname = req.nextUrl.pathname
+    log(`Running for path: ${pathname}`)
 
     // Check if token has a refresh error
     if (token?.error === 'RefreshAccessTokenError') {
       log('🔴 Token refresh error detected. Redirecting to sign-in.')
-
-      // Clear the session and redirect to custom sign in page
       const signInUrl = new URL('/auth/signin', req.url)
       signInUrl.searchParams.set('callbackUrl', req.url)
-
       return NextResponse.redirect(signInUrl)
+    }
+
+    // Check if user is pending and trying to access restricted pages
+    if (token?.accessToken) {
+      const roles = getRolesFromToken(token.accessToken as string)
+      const isPending = roles.includes('pending') && !roles.includes('user') && !roles.includes('admin')
+      
+      if (isPending) {
+        // Check if trying to access a page other than allowed ones
+        const isAllowed = PENDING_ALLOWED_PATHS.some(path => 
+          pathname === path || pathname.startsWith(path + '/')
+        )
+        
+        if (!isAllowed) {
+          log(`🔒 Pending user trying to access ${pathname}. Redirecting to dashboard.`)
+          return NextResponse.redirect(new URL('/', req.url))
+        }
+      }
     }
 
     // Token is valid, continue

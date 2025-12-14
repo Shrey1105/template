@@ -2,11 +2,12 @@
 import logging
 import os
 from datetime import datetime, timezone
+from typing import Optional
 
 import geoip2.database
-from fastapi import APIRouter, Depends, FastAPI, Header, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 # Import models and schemas
@@ -19,6 +20,8 @@ from .core.logging_config import setup_logging
 from .core.storage import StorageBackend, get_storage_dependency
 # Import the authentication dependency and the authorization engine instance
 from .security import authz_engine, get_current_user, verify_access
+# Import Keycloak Admin Service
+from .services.keycloak_admin import keycloak_admin, is_approved_domain
 
 # --- Logger Initialization ---
 # Get a logger for this module
@@ -43,6 +46,45 @@ class PurchaseOrder(BaseModel):
 
 class FileUpload(BaseModel):
     size: int
+
+
+# --- Registration & User Management Models ---
+class UserRegistration(BaseModel):
+    """Request model for user registration."""
+    email: EmailStr
+    password: str = Field(..., min_length=8, description="Password must be at least 8 characters")
+    first_name: str = Field(..., min_length=1, max_length=100)
+    last_name: str = Field(..., min_length=1, max_length=100)
+
+
+class UserRegistrationResponse(BaseModel):
+    """Response model for successful registration."""
+    user_id: str
+    email: str
+    role: str
+    requires_approval: bool
+    message: str
+
+
+class UserResponse(BaseModel):
+    """Response model for user data."""
+    id: str
+    email: str
+    firstName: Optional[str] = None
+    lastName: Optional[str] = None
+    enabled: bool
+    emailVerified: bool
+    createdTimestamp: Optional[int] = None
+    roles: list[str] = []
+    status: str
+
+
+class UserApprovalResponse(BaseModel):
+    """Response for user approval/rejection."""
+    success: bool
+    user_id: str
+    action: str
+    message: str
 
 
 # --- App & Router Initialization ---
@@ -82,6 +124,185 @@ app.add_middleware(
 def read_health():
     """Liveness probe. Public via public.map.json."""
     return {"status": "ok"}
+
+
+# --- USER REGISTRATION & MANAGEMENT ENDPOINTS ---
+
+
+@api_router.post("/auth/register", response_model=UserRegistrationResponse, tags=["Auth"])
+async def register_user(registration: UserRegistration):
+    """
+    Register a new user.
+
+    - Users from approved domains (e.g., @supervity.ai) get instant access with 'user' role.
+    - Users from other domains get 'pending' role and require admin approval.
+    - All users receive an email verification link.
+
+    This endpoint is public (defined in public.map.json).
+    """
+    try:
+        result = await keycloak_admin.create_user(
+            email=registration.email,
+            password=registration.password,
+            first_name=registration.first_name,
+            last_name=registration.last_name,
+            email_verified=False,
+        )
+
+        if result["requires_approval"]:
+            message = (
+                "Registration successful! Please check your email to verify your account. "
+                "Your access is pending admin approval."
+            )
+        else:
+            message = (
+                "Registration successful! Please check your email to verify your account. "
+                "Once verified, you'll have full access."
+            )
+
+        return UserRegistrationResponse(
+            user_id=result["user_id"],
+            email=result["email"],
+            role=result["role"],
+            requires_approval=result["requires_approval"],
+            message=message,
+        )
+    except Exception as e:
+        log.error(f"Registration failed: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.get("/auth/pending-status", tags=["Auth"])
+async def get_pending_status(user: dict = Depends(get_current_user)):
+    """
+    Check if the current user is pending approval.
+    Returns the user's status and whether they need admin approval.
+    """
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    roles = user.get("realm_access", {}).get("roles", [])
+    is_pending = "pending" in roles and "user" not in roles and "admin" not in roles
+
+    return {
+        "is_pending": is_pending,
+        "roles": roles,
+        "message": "Your account is awaiting admin approval." if is_pending else "Your account is active.",
+    }
+
+
+# --- ADMIN USER MANAGEMENT ENDPOINTS ---
+
+
+@api_router.get("/admin/users", response_model=list[UserResponse], tags=["Admin"])
+async def list_all_users(
+    first: int = 0,
+    max_results: int = 100,
+    user: dict = Depends(get_current_user),
+):
+    """
+    List all users with their roles and status.
+    Requires 'admin' role.
+    """
+    try:
+        users = await keycloak_admin.get_users_with_roles(first=first, max_results=max_results)
+        return [
+            UserResponse(
+                id=u["id"],
+                email=u.get("email", ""),
+                firstName=u.get("firstName"),
+                lastName=u.get("lastName"),
+                enabled=u.get("enabled", True),
+                emailVerified=u.get("emailVerified", False),
+                createdTimestamp=u.get("createdTimestamp"),
+                roles=u.get("roles", []),
+                status=u.get("status", "unknown"),
+            )
+            for u in users
+        ]
+    except Exception as e:
+        log.error(f"Failed to list users: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/admin/users/pending", response_model=list[UserResponse], tags=["Admin"])
+async def list_pending_users(user: dict = Depends(get_current_user)):
+    """
+    List all users with 'pending' role who are awaiting approval.
+    Requires 'admin' role.
+    """
+    try:
+        pending_users = await keycloak_admin.get_users_by_role("pending")
+
+        # Enrich with role information
+        result = []
+        for u in pending_users:
+            roles = await keycloak_admin.get_user_roles(u["id"])
+            role_names = [r["name"] for r in roles]
+            result.append(
+                UserResponse(
+                    id=u["id"],
+                    email=u.get("email", ""),
+                    firstName=u.get("firstName"),
+                    lastName=u.get("lastName"),
+                    enabled=u.get("enabled", True),
+                    emailVerified=u.get("emailVerified", False),
+                    createdTimestamp=u.get("createdTimestamp"),
+                    roles=role_names,
+                    status="pending",
+                )
+            )
+        return result
+    except Exception as e:
+        log.error(f"Failed to list pending users: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/admin/users/{user_id}/approve", response_model=UserApprovalResponse, tags=["Admin"])
+async def approve_user(
+    user_id: str,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Approve a pending user by changing their role from 'pending' to 'user'.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.approve_user(user_id)
+        return UserApprovalResponse(
+            success=True,
+            user_id=user_id,
+            action="approved",
+            message="User has been approved and now has full access.",
+        )
+    except Exception as e:
+        log.error(f"Failed to approve user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/admin/users/{user_id}/reject", response_model=UserApprovalResponse, tags=["Admin"])
+async def reject_user(
+    user_id: str,
+    disable_only: bool = True,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Reject a pending user. By default, disables their account.
+    Set disable_only=false to permanently delete the user.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.reject_user(user_id, disable=disable_only)
+        action = "disabled" if disable_only else "deleted"
+        return UserApprovalResponse(
+            success=True,
+            user_id=user_id,
+            action=action,
+            message=f"User has been {action}.",
+        )
+    except Exception as e:
+        log.error(f"Failed to reject user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @api_router.get("/test", tags=["Simple Scenarios"])

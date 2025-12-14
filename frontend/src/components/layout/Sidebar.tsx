@@ -45,12 +45,30 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 }
 
 // Navigation items configuration
-const navItems = [
+interface NavItem {
+  href: string
+  label: string
+  icon: React.ElementType
+  adminOnly?: boolean
+}
+
+interface NavSection {
+  title: string
+  items: NavItem[]
+}
+
+const navItems: NavSection[] = [
   {
     title: 'Platform',
     items: [
       { href: '/', label: 'Dashboard', icon: Icons.dashboard },
       { href: '/workbench', label: 'Workbench', icon: Icons.workbench },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { href: '/admin/users', label: 'User Management', icon: Icons.users, adminOnly: true },
     ],
   },
   {
@@ -193,6 +211,18 @@ function SidebarUser({ isCollapsed }: { isCollapsed: boolean }) {
 
 export function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const { data: session } = useSession()
+
+  // Check if user is admin
+  const isAdmin = session?.roles?.includes('admin')
+
+  // Filter navigation items based on user role
+  const filteredNavItems = navItems
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.adminOnly || isAdmin),
+    }))
+    .filter((section) => section.items.length > 0)
 
   return (
     <TooltipProvider>
@@ -249,7 +279,7 @@ export function Sidebar() {
           aria-label='Primary navigation'
           className='scrollbar-hide flex-1 overflow-y-auto px-3 py-4'
         >
-          {navItems.map((section, sectionIndex) => (
+          {filteredNavItems.map((section, sectionIndex) => (
             <div key={section.title} className={cn(sectionIndex > 0 && 'mt-6')}>
               {!isCollapsed && (
                 <p className='mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-brand-muted/70'>
