@@ -324,6 +324,108 @@ gcloud sql instances describe supervity-keycloak-db --format='yaml' | grep -A5 a
 
 ---
 
+## 🏢 Multi-Tenant Realm Management
+
+The Keycloak instance supports multiple realms for different clients/tenants. Each realm provides complete isolation of users, roles, and clients.
+
+### Creating a New Realm for a Client
+
+Use the realm management script to add new realms:
+
+```bash
+# Create a new realm for a client
+./scripts/keycloak-realm.sh create \
+  --realm "acme-corp" \
+  --client-id "acme-app" \
+  --admin-email "admin@acme.com" \
+  --redirect-uris "http://localhost:3001/*,https://acme.example.com/*"
+```
+
+This creates:
+- A new realm with Supervity branding
+- An OAuth client with the specified redirect URIs
+- Admin, user, and pending roles
+- An admin user (if email provided) with temporary password
+
+### Realm Management Commands
+
+```bash
+# List all realms
+./scripts/keycloak-realm.sh list
+
+# Show realm details
+./scripts/keycloak-realm.sh info --realm acme-corp
+
+# Export realm configuration
+./scripts/keycloak-realm.sh export --realm acme-corp --output acme-realm.json
+
+# Delete a realm (dangerous - requires confirmation)
+./scripts/keycloak-realm.sh delete --realm acme-corp --confirm
+```
+
+### What Each New Realm Gets
+
+| Feature | Value |
+|---------|-------|
+| **Supervity Theme** | Custom login branding |
+| **Registration** | Disabled (managed by app) |
+| **Realm Roles** | `admin`, `user`, `pending` |
+| **OAuth Client** | PKCE-enabled, confidential client |
+| **Password Reset** | Enabled |
+
+### Connecting a New Client Project
+
+After creating a realm, update the client project's `.env`:
+
+```env
+KEYCLOAK_SERVER_URL=https://supervity-keycloak-67689851625.us-central1.run.app
+KEYCLOAK_REALM=acme-corp
+KEYCLOAK_CLIENT_ID=acme-app
+KEYCLOAK_CLIENT_SECRET=<generated-secret>
+```
+
+### Managing Users Across Realms
+
+Each realm has independent users. To manage users:
+
+1. **Admin Console**: Login at `/admin` → Select realm from dropdown
+2. **Admin API**: Authenticate against master realm, then call `/admin/realms/{realm}/users`
+3. **In-App**: Each realm's users are managed via the app's Admin Panel (at `/admin/users`)
+
+---
+
+## 🔐 Admin Panel Features
+
+The Supervity template includes a comprehensive admin panel for user management.
+
+### User Actions
+
+| Action | Description |
+|--------|-------------|
+| **Approve** | Change pending user to approved (user role) |
+| **Reject** | Disable pending user's account |
+| **Make Admin** | Grant admin privileges |
+| **Remove Admin** | Revoke admin privileges |
+| **Revoke Access** | Disable user account (preserve data) |
+| **Restore Access** | Re-enable disabled account |
+| **Delete** | Permanently remove user |
+
+### Bulk Operations
+
+| Action | Description |
+|--------|-------------|
+| **Delete by Domain** | Remove all users from @example.com |
+| **Revoke by Domain** | Disable all users from @example.com |
+| **Reset All Users** | Delete all non-admin users (dangerous) |
+
+### Admin Settings
+
+Access at `/admin/settings` to configure:
+- **Approved Email Domains**: Users from these domains get instant access
+- Other domains require admin approval
+
+---
+
 ## 📚 Related Documentation
 
 - [Keycloak Documentation](https://www.keycloak.org/documentation)

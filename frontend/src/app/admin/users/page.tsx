@@ -8,6 +8,41 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CardWatermark } from '@/components/ui/card-watermark'
 import { Button } from '@/components/ui/button'
 import { Icons } from '@/components/ui/icons'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { apiClient } from '@/lib/api-client'
 
 interface User {
@@ -19,10 +54,518 @@ interface User {
   emailVerified: boolean
   createdTimestamp: number | null
   roles: string[]
-  status: 'pending' | 'active' | 'admin' | 'inactive' | 'unknown'
+  status: 'pending' | 'approved' | 'admin' | 'revoked' | 'needs-role' | 'unknown'
 }
 
-type FilterStatus = 'all' | 'pending' | 'active' | 'admin'
+type FilterStatus = 'all' | 'pending' | 'approved' | 'admin' | 'revoked'
+
+// Dropdown menu component using Radix UI
+function ActionDropdown({
+  user,
+  currentUserId,
+  onAction,
+  isLoading,
+}: {
+  user: User
+  currentUserId: string | undefined
+  onAction: (action: string, userId: string) => Promise<void>
+  isLoading: boolean
+}) {
+  const isSelf = currentUserId === user.id
+
+  const actions = []
+
+  // Status-based actions
+  if (user.status === 'pending') {
+    actions.push({ key: 'approve', label: 'Approve', icon: Icons.check, color: 'text-emerald-600' })
+    actions.push({ key: 'reject', label: 'Reject', icon: Icons.close, color: 'text-red-600' })
+  }
+
+  if (user.status === 'approved' || user.status === 'needs-role') {
+    if (!user.roles.includes('admin')) {
+      actions.push({ key: 'make-admin', label: 'Make Admin', icon: Icons.zap, color: 'text-purple-600' })
+    }
+    actions.push({ key: 'revoke', label: 'Revoke Access', icon: Icons.close, color: 'text-red-600', disabled: isSelf })
+  }
+
+  if (user.status === 'admin') {
+    actions.push({ key: 'remove-admin', label: 'Remove Admin', icon: Icons.userMinus, color: 'text-amber-600', disabled: isSelf })
+    actions.push({ key: 'revoke', label: 'Revoke Access', icon: Icons.close, color: 'text-red-600', disabled: isSelf })
+  }
+
+  if (user.status === 'revoked') {
+    actions.push({ key: 'restore', label: 'Restore Access', icon: Icons.checkCircle, color: 'text-emerald-600' })
+  }
+
+  // Always available (except for self)
+  actions.push({ key: 'delete', label: 'Delete User', icon: Icons.trash, color: 'text-red-600', disabled: isSelf, dangerous: true })
+
+  if (actions.length === 0) {
+    return <span className='text-sm text-gray-400'>No actions</span>
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size='sm' variant='outline' disabled={isLoading} className='gap-1'>
+          {isLoading ? (
+            <Icons.loader className='h-4 w-4 animate-spin' />
+          ) : (
+            <>
+              Actions
+              <Icons.chevronDown className='h-3 w-3' />
+            </>
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-48'>
+        {actions.map((action, idx) => {
+          const Icon = action.icon
+          const showSeparator = idx > 0 && action.dangerous
+          return (
+            <div key={action.key}>
+              {showSeparator && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                onClick={() => onAction(action.key, user.id)}
+                disabled={action.disabled}
+                destructive={action.dangerous}
+                className={action.disabled ? 'opacity-50' : ''}
+              >
+                <Icon className={`h-4 w-4 ${action.disabled ? 'text-gray-300' : action.color}`} />
+                <span>{action.label}</span>
+                {action.disabled && isSelf && <span className='ml-auto text-xs text-gray-400'>(you)</span>}
+              </DropdownMenuItem>
+            </div>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+// Create User Modal using Dialog
+interface CreatedUserInfo {
+  email: string
+  password: string
+  temporaryPassword: boolean
+}
+
+function CreateUserModal({
+  isOpen,
+  onClose,
+  onCreated,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  onCreated: () => void
+}) {
+  const [formData, setFormData] = useState({
+    email: '',
+    firstName: '',
+    lastName: '',
+    password: '',
+    role: 'user' as 'user' | 'admin' | 'pending',
+    temporaryPassword: true,
+  })
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [createdUser, setCreatedUser] = useState<CreatedUserInfo | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const resetForm = () => {
+    setFormData({ email: '', firstName: '', lastName: '', password: '', role: 'user', temporaryPassword: true })
+    setCreatedUser(null)
+    setError(null)
+    setCopied(false)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const payload: Record<string, unknown> = {
+        email: formData.email,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        role: formData.role,
+        temporaryPassword: formData.temporaryPassword,
+      }
+      if (formData.password) {
+        payload.password = formData.password
+      }
+      const response = await apiClient.post('/api/admin/users', payload) as {
+        email: string
+        temporary_password: string
+      }
+      
+      // Show the password to admin so they can share it
+      setCreatedUser({
+        email: response.email,
+        password: response.temporary_password,
+        temporaryPassword: formData.temporaryPassword,
+      })
+      onCreated()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create user')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const copyToClipboard = async () => {
+    if (createdUser) {
+      const text = `Email: ${createdUser.email}\nPassword: ${createdUser.password}${createdUser.temporaryPassword ? '\n(User must change password on first login)' : ''}`
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }
+
+  const handleClose = () => {
+    resetForm()
+    onClose()
+  }
+
+  // Show success screen with password
+  if (createdUser) {
+    return (
+      <Dialog open={isOpen} onOpenChange={handleClose}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <div className='flex items-center gap-3'>
+              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-green-100'>
+                <Icons.check className='h-5 w-5 text-green-600' />
+              </div>
+              <div>
+                <DialogTitle>User Created</DialogTitle>
+                <DialogDescription>Share these credentials with the user</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className='rounded-lg border border-gray-200 bg-gray-50 p-4'>
+            <div className='mb-3'>
+              <Label className='text-xs font-medium uppercase text-gray-500'>Email</Label>
+              <p className='font-mono text-sm text-gray-900'>{createdUser.email}</p>
+            </div>
+            <div className='mb-3'>
+              <Label className='text-xs font-medium uppercase text-gray-500'>Password</Label>
+              <p className='font-mono text-sm text-gray-900'>{createdUser.password}</p>
+            </div>
+            {createdUser.temporaryPassword && (
+              <div className='rounded bg-amber-50 px-3 py-2 text-xs text-amber-700'>
+                ⚠️ User will be required to change password on first login
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant='outline' onClick={copyToClipboard}>
+              {copied ? (
+                <>
+                  <Icons.check className='mr-2 h-4 w-4' />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Icons.copy className='mr-2 h-4 w-4' />
+                  Copy Credentials
+                </>
+              )}
+            </Button>
+            <Button onClick={handleClose}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader>
+          <DialogTitle>Create New User</DialogTitle>
+        </DialogHeader>
+
+        {error && (
+          <div className='rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700'>
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className='space-y-4'>
+          <div className='grid grid-cols-2 gap-4'>
+            <div className='space-y-1.5'>
+              <Label htmlFor='firstName'>First Name</Label>
+              <Input
+                id='firstName'
+                type='text'
+                required
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+              />
+            </div>
+            <div className='space-y-1.5'>
+              <Label htmlFor='lastName'>Last Name</Label>
+              <Input
+                id='lastName'
+                type='text'
+                required
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className='space-y-1.5'>
+            <Label htmlFor='email'>Email</Label>
+            <Input
+              id='email'
+              type='email'
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
+          </div>
+
+          <div className='space-y-1.5'>
+            <Label htmlFor='password'>
+              Password <span className='text-gray-400 font-normal'>(optional)</span>
+            </Label>
+            <Input
+              id='password'
+              type='text'
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className='font-mono'
+              placeholder='Leave empty to auto-generate strong password'
+            />
+            <p className='text-xs text-gray-400'>
+              If provided: min 12 chars, uppercase, lowercase, number, special char
+            </p>
+          </div>
+
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id='temporaryPassword'
+              checked={formData.temporaryPassword}
+              onCheckedChange={(checked) => setFormData({ ...formData, temporaryPassword: checked === true })}
+            />
+            <Label htmlFor='temporaryPassword' className='text-sm text-gray-700 cursor-pointer'>
+              Require password change on first login
+            </Label>
+          </div>
+
+          <div className='space-y-1.5'>
+            <Label>Initial Role</Label>
+            <Select
+              value={formData.role}
+              onValueChange={(value) => setFormData({ ...formData, role: value as 'user' | 'admin' | 'pending' })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='user'>User (Approved)</SelectItem>
+                <SelectItem value='admin'>Admin</SelectItem>
+                <SelectItem value='pending'>Pending Approval</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <DialogFooter className='pt-2'>
+            <Button type='button' variant='outline' onClick={handleClose}>
+              Cancel
+            </Button>
+            <Button type='submit' disabled={isLoading}>
+              {isLoading ? (
+                <Icons.loader className='mr-2 h-4 w-4 animate-spin' />
+              ) : (
+                <Icons.userPlus className='mr-2 h-4 w-4' />
+              )}
+              Create User
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// Domain Action Dialog
+function DomainActionDialog({
+  isOpen,
+  onClose,
+  actionType,
+  onConfirm,
+  isLoading,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  actionType: 'delete' | 'revoke'
+  onConfirm: (domain: string) => Promise<void>
+  isLoading: boolean
+}) {
+  const [domain, setDomain] = useState('')
+
+  const handleConfirm = async () => {
+    if (!domain.trim()) return
+    await onConfirm(domain.trim())
+    setDomain('')
+    onClose()
+  }
+
+  const handleClose = () => {
+    setDomain('')
+    onClose()
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className='sm:max-w-sm'>
+        <DialogHeader>
+          <DialogTitle>
+            {actionType === 'delete' ? 'Delete Users by Domain' : 'Revoke Access by Domain'}
+          </DialogTitle>
+          <DialogDescription>
+            {actionType === 'delete'
+              ? 'All users with emails from this domain will be permanently deleted.'
+              : 'All users with emails from this domain will have their access revoked.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Input
+          type='text'
+          placeholder='example.com'
+          value={domain}
+          onChange={(e) => setDomain(e.target.value)}
+        />
+
+        <DialogFooter>
+          <Button variant='outline' onClick={handleClose}>
+            Cancel
+          </Button>
+          <Button
+            variant={actionType === 'delete' ? 'destructive' : 'default'}
+            onClick={handleConfirm}
+            disabled={!domain.trim() || isLoading}
+          >
+            {isLoading && <Icons.loader className='mr-2 h-4 w-4 animate-spin' />}
+            {actionType === 'delete' ? 'Delete Users' : 'Revoke Access'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// Reset All Users Confirmation Dialog
+function ResetAllDialog({
+  isOpen,
+  onClose,
+  onConfirm,
+  isLoading,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  onConfirm: () => Promise<void>
+  isLoading: boolean
+}) {
+  const [confirmText, setConfirmText] = useState('')
+
+  const handleConfirm = async () => {
+    if (confirmText !== 'RESET') return
+    await onConfirm()
+    setConfirmText('')
+    onClose()
+  }
+
+  const handleClose = () => {
+    setConfirmText('')
+    onClose()
+  }
+
+  return (
+    <AlertDialog open={isOpen} onOpenChange={handleClose}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className='text-red-600'>⚠️ Danger Zone</AlertDialogTitle>
+          <AlertDialogDescription className='space-y-2'>
+            <p>This will <strong>permanently delete ALL non-admin users</strong>. This action cannot be undone.</p>
+            <p className='text-red-600 font-medium'>Type RESET to confirm:</p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <Input
+          type='text'
+          placeholder='Type RESET to confirm'
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          className='focus-visible:ring-red-500'
+        />
+
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleConfirm}
+            disabled={confirmText !== 'RESET' || isLoading}
+            className='bg-red-600 hover:bg-red-700'
+          >
+            {isLoading && <Icons.loader className='mr-2 h-4 w-4 animate-spin' />}
+            Delete All Users
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+// Bulk Actions Dropdown using Radix UI
+function BulkActionsDropdown({
+  onDeleteByDomain,
+  onRevokeByDomain,
+  onResetAll,
+  isLoading,
+}: {
+  onDeleteByDomain: () => void
+  onRevokeByDomain: () => void
+  onResetAll: () => void
+  isLoading: boolean
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size='sm' variant='outline' disabled={isLoading} className='gap-1'>
+          {isLoading ? (
+            <Icons.loader className='h-4 w-4 animate-spin' />
+          ) : (
+            <>
+              Bulk Actions
+              <Icons.chevronDown className='h-3 w-3' />
+            </>
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='start' className='w-64'>
+        <DropdownMenuItem onClick={onDeleteByDomain}>
+          <Icons.trash className='h-4 w-4 text-red-500' />
+          <span>Delete users by domain...</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onRevokeByDomain}>
+          <Icons.close className='h-4 w-4 text-amber-500' />
+          <span>Revoke access by domain...</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onResetAll} destructive>
+          <Icons.alertCircle className='h-4 w-4' />
+          <span>Reset all users (dangerous)</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export default function AdminUsersPage() {
   const { data: session, status: sessionStatus } = useSession()
@@ -33,10 +576,17 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterStatus>('all')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [bulkLoading, setBulkLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  
+  // Modal states for bulk actions
+  const [domainActionType, setDomainActionType] = useState<'delete' | 'revoke' | null>(null)
+  const [showResetDialog, setShowResetDialog] = useState(false)
 
-  // Check if user is admin
   const isAdmin = session?.roles?.includes('admin')
+  // Get user ID from session
+  const currentUserId = session?.sub
 
   useEffect(() => {
     if (sessionStatus === 'loading') return
@@ -57,12 +607,10 @@ export default function AdminUsersPage() {
   useEffect(() => {
     let result = users
 
-    // Apply status filter
     if (filter !== 'all') {
       result = result.filter((user) => user.status === filter)
     }
 
-    // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       result = result.filter(
@@ -89,66 +637,93 @@ export default function AdminUsersPage() {
     }
   }
 
-  const handleApprove = async (userId: string) => {
+  const handleUserAction = async (action: string, userId: string) => {
     setActionLoading(userId)
+    setError(null)
+
     try {
-      await apiClient.post(`/api/admin/users/${userId}/approve`)
-      // Update local state
-      setUsers((prev) =>
-        prev.map((user) =>
-          user.id === userId
-            ? { ...user, status: 'active' as const, roles: [...user.roles.filter((r) => r !== 'pending'), 'user'] }
-            : user
-        )
-      )
+      switch (action) {
+        case 'approve':
+          await apiClient.post(`/api/admin/users/${userId}/approve`, {})
+          break
+        case 'reject':
+          if (!window.confirm('Are you sure you want to reject this user?')) return
+          await apiClient.post(`/api/admin/users/${userId}/reject`, {})
+          break
+        case 'revoke':
+          if (!window.confirm('Are you sure you want to revoke this user\'s access?')) return
+          await apiClient.post(`/api/admin/users/${userId}/revoke`, {})
+          break
+        case 'restore':
+          await apiClient.post(`/api/admin/users/${userId}/restore`, {})
+          break
+        case 'make-admin':
+          if (!window.confirm('Are you sure you want to grant admin privileges to this user?')) return
+          await apiClient.post(`/api/admin/users/${userId}/make-admin`, {})
+          break
+        case 'remove-admin':
+          if (!window.confirm('Are you sure you want to remove admin privileges from this user?')) return
+          await apiClient.post(`/api/admin/users/${userId}/remove-admin`, {})
+          break
+        case 'delete':
+          if (!window.confirm('⚠️ Are you sure you want to permanently delete this user? This cannot be undone.')) return
+          await apiClient.delete(`/api/admin/users/${userId}`)
+          break
+      }
+      await fetchUsers()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to approve user')
+      setError(err instanceof Error ? err.message : `Failed to ${action} user`)
     } finally {
       setActionLoading(null)
     }
   }
 
-  const handleReject = async (userId: string) => {
-    if (!window.confirm('Are you sure you want to reject this user? Their account will be disabled.')) {
-      return
-    }
-    setActionLoading(userId)
+  const handleDomainAction = async (domain: string) => {
+    setBulkLoading(true)
+    setError(null)
+
     try {
-      await apiClient.post(`/api/admin/users/${userId}/reject`)
-      // Update local state
-      setUsers((prev) =>
-        prev.map((user) =>
-          user.id === userId ? { ...user, status: 'inactive' as const, enabled: false } : user
-        )
-      )
+      if (domainActionType === 'delete') {
+        await apiClient.delete(`/api/admin/users/bulk?domain=${encodeURIComponent(domain)}&confirm=true`)
+      } else if (domainActionType === 'revoke') {
+        await apiClient.post(`/api/admin/users/bulk/revoke?domain=${encodeURIComponent(domain)}&confirm=true`, {})
+      }
+      await fetchUsers()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reject user')
+      setError(err instanceof Error ? err.message : 'Failed to perform bulk action')
     } finally {
-      setActionLoading(null)
+      setBulkLoading(false)
     }
   }
 
-  const getStatusBadge = (status: User['status'], enabled: boolean) => {
-    if (!enabled) {
-      return (
-        <span className='inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600'>
-          Disabled
-        </span>
-      )
+  const handleResetAll = async () => {
+    setBulkLoading(true)
+    setError(null)
+
+    try {
+      await apiClient.delete('/api/admin/users/reset?confirm=true')
+      await fetchUsers()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset users')
+    } finally {
+      setBulkLoading(false)
     }
+  }
+
+  const getStatusBadge = (status: User['status']) => {
     switch (status) {
       case 'pending':
         return (
           <span className='inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700'>
             <Icons.clock className='mr-1 h-3 w-3' />
-            Pending
+            Pending Approval
           </span>
         )
-      case 'active':
+      case 'approved':
         return (
           <span className='inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700'>
             <Icons.checkCircle className='mr-1 h-3 w-3' />
-            Active
+            Approved
           </span>
         )
       case 'admin':
@@ -158,10 +733,24 @@ export default function AdminUsersPage() {
             Admin
           </span>
         )
+      case 'revoked':
+        return (
+          <span className='inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700'>
+            <Icons.close className='mr-1 h-3 w-3' />
+            Access Revoked
+          </span>
+        )
+      case 'needs-role':
+        return (
+          <span className='inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600'>
+            <Icons.alertCircle className='mr-1 h-3 w-3' />
+            Needs Role
+          </span>
+        )
       default:
         return (
           <span className='inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600'>
-            {status}
+            Unknown
           </span>
         )
     }
@@ -193,17 +782,23 @@ export default function AdminUsersPage() {
         <div>
           <h1 className='text-display-4 font-bold text-brand-navy'>User Management</h1>
           <p className='text-muted-foreground'>
-            Manage user registrations and access approvals
+            Manage user registrations, access, and permissions
           </p>
         </div>
-        <Button onClick={fetchUsers} variant='outline' size='sm' disabled={isLoading}>
-          <Icons.refresh className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <div className='flex gap-3'>
+          <Button onClick={() => setShowCreateModal(true)} variant='default'>
+            <Icons.userPlus className='mr-2 h-4 w-4' />
+            Create User
+          </Button>
+          <Button onClick={fetchUsers} variant='outline' size='sm' disabled={isLoading}>
+            <Icons.refresh className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
-      <div className='grid gap-4 md:grid-cols-4'>
+      <div className='grid gap-4 md:grid-cols-5'>
         <Card className='relative overflow-hidden'>
           <CardWatermark opacity={2} scale={0.5} />
           <CardContent className='relative z-10 p-4'>
@@ -221,7 +816,7 @@ export default function AdminUsersPage() {
           <CardContent className='relative z-10 p-4'>
             <div className='flex items-center justify-between'>
               <div>
-                <p className='text-sm text-muted-foreground'>Pending Approval</p>
+                <p className='text-sm text-muted-foreground'>Pending</p>
                 <p className='text-2xl font-bold text-amber-600'>{pendingCount}</p>
               </div>
               <Icons.clock className='h-8 w-8 text-amber-500 opacity-50' />
@@ -233,9 +828,9 @@ export default function AdminUsersPage() {
           <CardContent className='relative z-10 p-4'>
             <div className='flex items-center justify-between'>
               <div>
-                <p className='text-sm text-muted-foreground'>Active Users</p>
+                <p className='text-sm text-muted-foreground'>Approved</p>
                 <p className='text-2xl font-bold text-emerald-600'>
-                  {users.filter((u) => u.status === 'active').length}
+                  {users.filter((u) => u.status === 'approved').length}
                 </p>
               </div>
               <Icons.checkCircle className='h-8 w-8 text-emerald-500 opacity-50' />
@@ -256,28 +851,52 @@ export default function AdminUsersPage() {
             </div>
           </CardContent>
         </Card>
+        <Card className='relative overflow-hidden'>
+          <CardWatermark opacity={2} scale={0.5} />
+          <CardContent className='relative z-10 p-4'>
+            <div className='flex items-center justify-between'>
+              <div>
+                <p className='text-sm text-muted-foreground'>Revoked</p>
+                <p className='text-2xl font-bold text-red-600'>
+                  {users.filter((u) => u.status === 'revoked').length}
+                </p>
+              </div>
+              <Icons.close className='h-8 w-8 text-red-500 opacity-50' />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Filters & Search */}
-      <Card className='relative overflow-hidden'>
+      <Card className='relative'>
         <CardWatermark opacity={2} scale={0.8} />
         <CardContent className='relative z-10 p-4'>
           <div className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
-            {/* Search */}
-            <div className='relative flex-1 max-w-md'>
-              <Icons.search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-              <input
-                type='text'
-                placeholder='Search by name or email...'
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className='w-full rounded-lg border border-gray-200 bg-white py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower'
+            <div className='flex items-center gap-4'>
+              {/* Search */}
+              <div className='relative flex-1 min-w-[250px]'>
+                <Icons.search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+                <Input
+                  type='text'
+                  placeholder='Search by name or email...'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className='pl-10'
+                />
+              </div>
+
+              {/* Bulk Actions */}
+              <BulkActionsDropdown
+                onDeleteByDomain={() => setDomainActionType('delete')}
+                onRevokeByDomain={() => setDomainActionType('revoke')}
+                onResetAll={() => setShowResetDialog(true)}
+                isLoading={bulkLoading}
               />
             </div>
 
             {/* Filter Tabs */}
-            <div className='flex gap-2'>
-              {(['all', 'pending', 'active', 'admin'] as FilterStatus[]).map((status) => (
+            <div className='flex flex-wrap gap-2'>
+              {(['all', 'pending', 'approved', 'admin', 'revoked'] as FilterStatus[]).map((status) => (
                 <Button
                   key={status}
                   variant={filter === status ? 'default' : 'outline'}
@@ -326,6 +945,7 @@ export default function AdminUsersPage() {
         <CardHeader className='relative z-10'>
           <CardTitle className='text-lg font-semibold text-brand-navy'>
             {filter === 'all' ? 'All Users' : `${filter.charAt(0).toUpperCase() + filter.slice(1)} Users`}
+            <span className='ml-2 text-sm font-normal text-gray-500'>({filteredUsers.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent className='relative z-10 p-0'>
@@ -386,7 +1006,7 @@ export default function AdminUsersPage() {
                           </div>
                         </td>
                         <td className='whitespace-nowrap px-6 py-4'>
-                          {getStatusBadge(user.status, user.enabled)}
+                          {getStatusBadge(user.status)}
                         </td>
                         <td className='whitespace-nowrap px-6 py-4'>
                           {user.emailVerified ? (
@@ -405,36 +1025,12 @@ export default function AdminUsersPage() {
                           {formatDate(user.createdTimestamp)}
                         </td>
                         <td className='whitespace-nowrap px-6 py-4 text-right'>
-                          {user.status === 'pending' && user.enabled && (
-                            <div className='flex justify-end gap-2'>
-                              <Button
-                                size='sm'
-                                variant='default'
-                                onClick={() => handleApprove(user.id)}
-                                disabled={actionLoading === user.id}
-                                className='bg-emerald-600 hover:bg-emerald-700'
-                              >
-                                {actionLoading === user.id ? (
-                                  <Icons.loader className='h-4 w-4 animate-spin' />
-                                ) : (
-                                  <>
-                                    <Icons.check className='mr-1 h-4 w-4' />
-                                    Approve
-                                  </>
-                                )}
-                              </Button>
-                              <Button
-                                size='sm'
-                                variant='outline'
-                                onClick={() => handleReject(user.id)}
-                                disabled={actionLoading === user.id}
-                                className='border-red-200 text-red-600 hover:bg-red-50'
-                              >
-                                <Icons.close className='mr-1 h-4 w-4' />
-                                Reject
-                              </Button>
-                            </div>
-                          )}
+                          <ActionDropdown
+                            user={user}
+                            currentUserId={currentUserId}
+                            onAction={handleUserAction}
+                            isLoading={actionLoading === user.id}
+                          />
                         </td>
                       </motion.tr>
                     ))}
@@ -445,7 +1041,30 @@ export default function AdminUsersPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Create User Modal */}
+      <CreateUserModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreated={fetchUsers}
+      />
+
+      {/* Domain Action Dialog */}
+      <DomainActionDialog
+        isOpen={domainActionType !== null}
+        onClose={() => setDomainActionType(null)}
+        actionType={domainActionType || 'delete'}
+        onConfirm={handleDomainAction}
+        isLoading={bulkLoading}
+      />
+
+      {/* Reset All Dialog */}
+      <ResetAllDialog
+        isOpen={showResetDialog}
+        onClose={() => setShowResetDialog(false)}
+        onConfirm={handleResetAll}
+        isLoading={bulkLoading}
+      />
     </div>
   )
 }
-

@@ -38,4 +38,3 @@ export function Logomark({
   )
 }
 
-export default Logomark

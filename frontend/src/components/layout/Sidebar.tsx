@@ -69,6 +69,8 @@ const navItems: NavSection[] = [
     title: 'Administration',
     items: [
       { href: '/admin/users', label: 'User Management', icon: Icons.users, adminOnly: true },
+      { href: '/admin/audit', label: 'Audit Logs', icon: Icons.fileText, adminOnly: true },
+      { href: '/admin/settings', label: 'Admin Settings', icon: Icons.settings, adminOnly: true },
     ],
   },
   {
@@ -213,13 +215,8 @@ export function Sidebar() {
   const { isCollapsed, setIsCollapsed } = useSidebar()
   const { data: session } = useSession()
 
-  // Check if user is admin - log for debugging
+  // Check if user is admin
   const isAdmin = session?.roles?.includes('admin')
-  
-  // Debug: Log session roles to console
-  if (typeof window !== 'undefined' && session) {
-    console.log('[Sidebar] Session roles:', session.roles, 'isAdmin:', isAdmin)
-  }
 
   // Filter navigation items based on user role
   const filteredNavItems = navItems
@@ -348,6 +345,3 @@ export function Sidebar() {
   )
 }
 
-// Export the sidebar width for use in other components
-export const SIDEBAR_WIDTH = '16rem' // 256px
-export const SIDEBAR_COLLAPSED_WIDTH = '4rem' // 64px

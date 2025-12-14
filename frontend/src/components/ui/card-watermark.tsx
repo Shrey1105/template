@@ -76,4 +76,3 @@ export function CardWatermark({
   )
 }
 
-export default CardWatermark

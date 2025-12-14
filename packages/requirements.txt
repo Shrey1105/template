@@ -10,6 +10,7 @@ httpx
 geoip2
 python-multipart
 email-validator
+openpyxl  # Excel export for audit logs
 
 # Cloud Storage
 google-cloud-storage

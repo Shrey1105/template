@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
+import React from 'react'
 import { useSession } from 'next-auth/react'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 import { Icons } from '@/components/ui/icons'
 import { NotificationCenter } from '@/components/NotificationCenter'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 // Breadcrumb helper
 function getBreadcrumbs(pathname: string): { label: string; href: string }[] {
@@ -69,39 +76,10 @@ function SearchInput({
   )
 }
 
-// User menu with dropdown
+// User menu with dropdown using Radix UI
 function UserMenu() {
   const { data: session } = useSession()
-  const [isOpen, setIsOpen] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
-
-  // Close on click outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  // Close on escape
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsOpen(false)
-      }
-    }
-
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [])
 
   if (!session?.user) return null
 
@@ -110,126 +88,90 @@ function UserMenu() {
   }
 
   return (
-    <div className='relative' ref={dropdownRef}>
-      <div className='flex items-center gap-3'>
-        {/* User info - hidden on smaller screens */}
-        <div className='hidden flex-col text-right lg:flex'>
-          <span className='text-sm font-medium text-foreground'>
-            {session.user.name}
-          </span>
-          <span className='text-xs text-muted-foreground'>
-            {session.user.email}
-          </span>
-        </div>
-
-        {/* Avatar with dropdown trigger */}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <button
-          onClick={() => setIsOpen(!isOpen)}
           className={cn(
             'group flex items-center gap-1 rounded-full',
             'focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50 focus:ring-offset-2',
-            'transition-transform duration-200',
-            isOpen && 'scale-95'
+            'transition-transform duration-200'
           )}
         >
-          <Avatar
-            src={session.user.image}
-            fallback={session.user.name || session.user.email || '?'}
-            size='md'
-            showRing
-          />
-          <Icons.chevronDown
-            className={cn(
-              'h-4 w-4 text-muted-foreground transition-transform duration-200',
-              isOpen ? 'rotate-180' : 'group-hover:translate-y-0.5'
-            )}
-          />
-        </button>
-      </div>
+          <div className='flex items-center gap-3'>
+            {/* User info - hidden on smaller screens */}
+            <div className='hidden flex-col text-right lg:flex'>
+              <span className='text-sm font-medium text-foreground'>
+                {session.user.name}
+              </span>
+              <span className='text-xs text-muted-foreground'>
+                {session.user.email}
+              </span>
+            </div>
 
-      {/* Dropdown menu */}
-      {isOpen && (
-        <div
-          className={cn(
-            'absolute right-0 top-full z-dropdown mt-2',
-            'w-64',
-            'rounded-2xl',
-            'bg-white/95 backdrop-blur-xl',
-            'border border-white/60 ring-1 ring-black/[0.05]',
-            'shadow-float-lg',
-            'overflow-hidden',
-            'animate-fade-down'
-          )}
-        >
-          {/* User info header */}
-          <div className='border-b border-border/50 px-4 py-3'>
-            <div className='flex items-center gap-3'>
-              <Avatar
-                src={session.user.image}
-                fallback={session.user.name || session.user.email || '?'}
-                size='md'
-              />
-              <div className='min-w-0 flex-1'>
-                <p className='truncate text-sm font-medium text-foreground'>
-                  {session.user.name}
-                </p>
-                <p className='truncate text-xs text-muted-foreground'>
-                  {session.user.email}
-                </p>
-              </div>
+            {/* Avatar */}
+            <Avatar
+              src={session.user.image}
+              fallback={session.user.name || session.user.email || '?'}
+              size='md'
+              showRing
+            />
+            <Icons.chevronDown
+              className={cn(
+                'h-4 w-4 text-muted-foreground transition-transform duration-200',
+                'group-data-[state=open]:rotate-180 group-hover:translate-y-0.5'
+              )}
+            />
+          </div>
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align='end' className='w-64'>
+        {/* User info header */}
+        <div className='border-b border-border/50 px-3 py-3'>
+          <div className='flex items-center gap-3'>
+            <Avatar
+              src={session.user.image}
+              fallback={session.user.name || session.user.email || '?'}
+              size='md'
+            />
+            <div className='min-w-0 flex-1'>
+              <p className='truncate text-sm font-medium text-foreground'>
+                {session.user.name}
+              </p>
+              <p className='truncate text-xs text-muted-foreground'>
+                {session.user.email}
+              </p>
             </div>
           </div>
-
-          {/* Menu items */}
-          <div className='p-2'>
-            <button
-              className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
-                'text-sm text-foreground',
-                'transition-all duration-200',
-                'hover:bg-brand-cornflower/10'
-              )}
-            >
-              <Icons.user
-                className='h-4 w-4 text-muted-foreground'
-                strokeWidth={1.5}
-              />
-              <span>Profile</span>
-            </button>
-            <button
-              className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
-                'text-sm text-foreground',
-                'transition-all duration-200',
-                'hover:bg-brand-cornflower/10'
-              )}
-            >
-              <Icons.settings
-                className='h-4 w-4 text-muted-foreground'
-                strokeWidth={1.5}
-              />
-              <span>Settings</span>
-            </button>
-          </div>
-
-          {/* Logout */}
-          <div className='border-t border-border/50 p-2'>
-            <button
-              onClick={handleLogout}
-              className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
-                'text-sm text-red-600',
-                'transition-all duration-200',
-                'hover:bg-red-50'
-              )}
-            >
-              <Icons.logout className='h-4 w-4' strokeWidth={1.5} />
-              <span>Sign out</span>
-            </button>
-          </div>
         </div>
-      )}
-    </div>
+
+        {/* Menu items */}
+        <div className='py-1'>
+          <DropdownMenuItem className='gap-3 rounded-lg px-3 py-2.5'>
+            <Icons.user className='h-4 w-4 text-muted-foreground' strokeWidth={1.5} />
+            <span>Profile</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem className='gap-3 rounded-lg px-3 py-2.5'>
+            <Icons.settings className='h-4 w-4 text-muted-foreground' strokeWidth={1.5} />
+            <span>Settings</span>
+          </DropdownMenuItem>
+        </div>
+
+        <DropdownMenuSeparator />
+
+        {/* Logout */}
+        <div className='py-1'>
+          <DropdownMenuItem
+            onClick={handleLogout}
+            destructive
+            className='gap-3 rounded-lg px-3 py-2.5'
+          >
+            <Icons.logout className='h-4 w-4' strokeWidth={1.5} />
+            <span>Sign out</span>
+          </DropdownMenuItem>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

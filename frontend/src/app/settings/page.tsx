@@ -13,7 +13,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 import { Icons } from '@/components/ui/icons'
-import { cn } from '@/lib/utils'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -57,10 +58,12 @@ const settingsSections = [
 ]
 
 function SettingToggle({
+  id,
   label,
   description,
   defaultChecked = false,
 }: {
+  id: string
   label: string
   description: string
   defaultChecked?: boolean
@@ -69,24 +72,17 @@ function SettingToggle({
 
   return (
     <div className='flex items-center justify-between py-3'>
-      <div>
-        <p className='text-sm font-medium text-foreground'>{label}</p>
+      <div className='space-y-0.5'>
+        <Label htmlFor={id} className='text-sm font-medium text-foreground cursor-pointer'>
+          {label}
+        </Label>
         <p className='text-xs text-muted-foreground'>{description}</p>
       </div>
-      <button
-        onClick={() => setChecked(!checked)}
-        className={cn(
-          'relative h-6 w-11 rounded-full transition-colors duration-200',
-          checked ? 'bg-brand-navy' : 'bg-muted'
-        )}
-      >
-        <span
-          className={cn(
-            'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200',
-            checked && 'translate-x-5'
-          )}
-        />
-      </button>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={setChecked}
+      />
     </div>
   )
 }
@@ -194,21 +190,25 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className='divide-y divide-border'>
             <SettingToggle
+              id='email-notifications'
               label='Email Notifications'
               description='Receive email notifications for important updates'
               defaultChecked={true}
             />
             <SettingToggle
+              id='desktop-notifications'
               label='Desktop Notifications'
               description='Show desktop notifications when the app is open'
               defaultChecked={true}
             />
             <SettingToggle
+              id='weekly-digest'
               label='Weekly Digest'
               description='Receive a weekly summary of your activity'
               defaultChecked={false}
             />
             <SettingToggle
+              id='marketing-emails'
               label='Marketing Emails'
               description='Receive product updates and announcements'
               defaultChecked={false}

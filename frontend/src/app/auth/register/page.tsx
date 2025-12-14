@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CardWatermark } from '@/components/ui/card-watermark'
 import { Button } from '@/components/ui/button'
 import { Icons } from '@/components/ui/icons'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Logomark } from '@/components/brand'
 
 interface FormData {
@@ -41,6 +43,18 @@ export default function RegisterPage() {
   })
   const [errors, setErrors] = useState<FormErrors>({})
 
+  const validatePassword = (password: string): string | null => {
+    if (!password) return 'Password is required'
+    if (password.length < 12) return 'Password must be at least 12 characters'
+    if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter'
+    if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter'
+    if (!/[0-9]/.test(password)) return 'Password must contain at least one digit'
+    if (!/[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(password)) {
+      return 'Password must contain at least one special character (!@#$%^&*()_+-=[]{}|;:,.<>?)'
+    }
+    return null
+  }
+
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {}
 
@@ -52,10 +66,9 @@ export default function RegisterPage() {
     }
 
     // Password validation
-    if (!formData.password) {
-      newErrors.password = 'Password is required'
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters'
+    const passwordError = validatePassword(formData.password)
+    if (passwordError) {
+      newErrors.password = passwordError
     }
 
     // Confirm password validation
@@ -253,38 +266,30 @@ export default function RegisterPage() {
 
               {/* Name Fields */}
               <div className='grid grid-cols-2 gap-3'>
-                <div className='space-y-1'>
-                  <label htmlFor='firstName' className='text-xs font-medium text-gray-700'>
-                    First Name
-                  </label>
-                  <input
+                <div className='space-y-1.5'>
+                  <Label htmlFor='firstName' className='text-xs'>First Name</Label>
+                  <Input
                     type='text'
                     id='firstName'
                     name='firstName'
                     value={formData.firstName}
                     onChange={handleChange}
-                    className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-cornflower ${
-                      errors.firstName ? 'border-red-300' : 'border-gray-200'
-                    }`}
+                    className={errors.firstName ? 'border-red-300' : ''}
                     placeholder='John'
                   />
                   {errors.firstName && (
                     <p className='text-xs text-red-500'>{errors.firstName}</p>
                   )}
                 </div>
-                <div className='space-y-1'>
-                  <label htmlFor='lastName' className='text-xs font-medium text-gray-700'>
-                    Last Name
-                  </label>
-                  <input
+                <div className='space-y-1.5'>
+                  <Label htmlFor='lastName' className='text-xs'>Last Name</Label>
+                  <Input
                     type='text'
                     id='lastName'
                     name='lastName'
                     value={formData.lastName}
                     onChange={handleChange}
-                    className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-cornflower ${
-                      errors.lastName ? 'border-red-300' : 'border-gray-200'
-                    }`}
+                    className={errors.lastName ? 'border-red-300' : ''}
                     placeholder='Doe'
                   />
                   {errors.lastName && (
@@ -294,19 +299,15 @@ export default function RegisterPage() {
               </div>
 
               {/* Email Field */}
-              <div className='space-y-1'>
-                <label htmlFor='email' className='text-xs font-medium text-gray-700'>
-                  Email Address
-                </label>
-                <input
+              <div className='space-y-1.5'>
+                <Label htmlFor='email' className='text-xs'>Email Address</Label>
+                <Input
                   type='email'
                   id='email'
                   name='email'
                   value={formData.email}
                   onChange={handleChange}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-cornflower ${
-                    errors.email ? 'border-red-300' : 'border-gray-200'
-                  }`}
+                  className={errors.email ? 'border-red-300' : ''}
                   placeholder='you@company.com'
                 />
                 {errors.email && (
@@ -315,39 +316,35 @@ export default function RegisterPage() {
               </div>
 
               {/* Password Fields */}
-              <div className='space-y-1'>
-                <label htmlFor='password' className='text-xs font-medium text-gray-700'>
-                  Password
-                </label>
-                <input
+              <div className='space-y-1.5'>
+                <Label htmlFor='password' className='text-xs'>Password</Label>
+                <Input
                   type='password'
                   id='password'
                   name='password'
                   value={formData.password}
                   onChange={handleChange}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-cornflower ${
-                    errors.password ? 'border-red-300' : 'border-gray-200'
-                  }`}
-                  placeholder='At least 8 characters'
+                  className={errors.password ? 'border-red-300' : ''}
+                  placeholder='Create a strong password'
                 />
-                {errors.password && (
+                {errors.password ? (
                   <p className='text-xs text-red-500'>{errors.password}</p>
+                ) : (
+                  <p className='text-xs text-gray-400'>
+                    Min 12 chars with uppercase, lowercase, number, and special character
+                  </p>
                 )}
               </div>
 
-              <div className='space-y-1'>
-                <label htmlFor='confirmPassword' className='text-xs font-medium text-gray-700'>
-                  Confirm Password
-                </label>
-                <input
+              <div className='space-y-1.5'>
+                <Label htmlFor='confirmPassword' className='text-xs'>Confirm Password</Label>
+                <Input
                   type='password'
                   id='confirmPassword'
                   name='confirmPassword'
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-cornflower ${
-                    errors.confirmPassword ? 'border-red-300' : 'border-gray-200'
-                  }`}
+                  className={errors.confirmPassword ? 'border-red-300' : ''}
                   placeholder='Re-enter your password'
                 />
                 {errors.confirmPassword && (

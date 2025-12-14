@@ -8,6 +8,8 @@ import {
   TrendingUp,
   Users,
   User,
+  UserPlus,
+  UserMinus,
   Activity,
   Palette,
   CheckCircle2,
@@ -59,6 +61,7 @@ import {
   Share2,
   Download,
   Upload,
+  Circle,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -125,6 +128,8 @@ export const Icons = {
   trendingUp: TrendingUp,
   users: Users,
   user: User,
+  userPlus: UserPlus,
+  userMinus: UserMinus,
   activity: Activity,
 
   // Notifications
@@ -149,6 +154,9 @@ export const Icons = {
   heart: Heart,
   bookmark: Bookmark,
   palette: Palette,
+
+  // Shapes
+  circle: Circle,
 
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {

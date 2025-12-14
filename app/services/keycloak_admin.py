@@ -22,13 +22,16 @@ KEYCLOAK_ADMIN_USERNAME = os.getenv("KEYCLOAK_ADMIN_USERNAME", "admin")
 KEYCLOAK_ADMIN_PASSWORD = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
-APPROVED_EMAIL_DOMAINS = os.getenv("APPROVED_EMAIL_DOMAINS", "supervity.ai")
 
 
 def get_approved_domains() -> list[str]:
-    """Returns list of approved email domains that get instant 'user' role."""
-    domains = APPROVED_EMAIL_DOMAINS.split(",")
-    return [d.strip().lower() for d in domains if d.strip()]
+    """
+    Returns list of approved email domains that get instant 'user' role.
+    Reads from environment variable dynamically (updated by admin settings).
+    """
+    # Read dynamically to pick up changes from admin settings
+    domains_str = os.getenv("APPROVED_EMAIL_DOMAINS", "supervity.ai")
+    return [d.strip().lower() for d in domains_str.split(",") if d.strip()]
 
 
 def is_approved_domain(email: str) -> bool:
@@ -380,6 +383,77 @@ class KeycloakAdminService:
 
         return True
 
+    async def send_password_reset_email(self, user_id: str) -> bool:
+        """Send password reset email to a user."""
+        response = await self._make_request(
+            "PUT",
+            f"/users/{user_id}/execute-actions-email",
+            json_data=["UPDATE_PASSWORD"],
+        )
+
+        if response.status_code not in [200, 204]:
+            log.warning(f"Failed to send password reset email: {response.text}")
+            return False
+
+        return True
+
+    async def create_user_by_admin(
+        self,
+        email: str,
+        password: str,
+        first_name: str,
+        last_name: str,
+        temporary_password: bool = True,
+    ) -> dict:
+        """
+        Create a new user (admin mode - doesn't auto-assign role based on domain).
+
+        Args:
+            email: User's email (also used as username)
+            password: User's password
+            first_name: User's first name
+            last_name: User's last name
+            temporary_password: If True, user must change password on first login
+
+        Returns:
+            dict with user_id
+        """
+        user_data = {
+            "username": email,
+            "email": email,
+            "firstName": first_name,
+            "lastName": last_name,
+            "enabled": True,
+            "emailVerified": False,
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": password,
+                    "temporary": temporary_password,
+                }
+            ],
+        }
+
+        response = await self._make_request("POST", "/users", json_data=user_data)
+
+        if response.status_code == 409:
+            raise Exception("A user with this email already exists")
+
+        if response.status_code != 201:
+            log.error(f"Failed to create user: {response.text}")
+            raise Exception(f"Failed to create user: {response.text}")
+
+        # Get the user ID from the Location header
+        location = response.headers.get("Location", "")
+        user_id = location.split("/")[-1]
+
+        return {
+            "user_id": user_id,
+            "email": email,
+            "role": "pending",  # Default, will be changed by caller
+            "requires_approval": True,
+        }
+
     async def get_users_with_roles(
         self,
         first: int = 0,
@@ -399,15 +473,18 @@ class KeycloakAdminService:
                 role_names = [r["name"] for r in roles]
                 user["roles"] = role_names
 
-                # Determine user status based on roles
-                if "admin" in role_names:
+                # Determine user status based on enabled flag and roles
+                # Priority: disabled > admin > approved > pending > needs-role
+                if not user.get("enabled", True):
+                    user["status"] = "revoked"
+                elif "admin" in role_names:
                     user["status"] = "admin"
                 elif "user" in role_names:
-                    user["status"] = "active"
+                    user["status"] = "approved"
                 elif "pending" in role_names:
                     user["status"] = "pending"
                 else:
-                    user["status"] = "inactive"
+                    user["status"] = "needs-role"
 
                 enriched_users.append(user)
             except Exception as e:

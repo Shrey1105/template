@@ -16,6 +16,7 @@ When starting a new project from this template, you need to understand what's **
 | **Authorization Engine** | JSON-based RBAC/ABAC policy system |
 | **User Registration** | Self-registration with domain-based approval |
 | **Admin User Management** | `/admin/users` - Approve/reject pending users |
+| **Audit Logging** | `/admin/audit` - Automatic + custom event logging with export |
 | **Database Setup** | PostgreSQL with Alembic migrations |
 | **API Structure** | FastAPI with dependency injection |
 | **Session Management** | NextAuth.js with token refresh |
@@ -57,6 +58,7 @@ When starting a new project from this template, you need to understand what's **
 - **Pluggable Authorization Engine:** Complex access control rules in JSON
 - **User Self-Registration:** With domain-based auto-approval or admin approval
 - **Custom Keycloak Theme:** Branded login/registration pages
+- **Comprehensive Audit Logging:** Automatic request logging + custom business events
 - **Fully Containerized:** Docker and Docker Compose
 - **Cloud-Ready:** Keycloak deploys to Google Cloud Run with Cloud SQL
 
@@ -205,6 +207,78 @@ def my_endpoint(user: dict = Depends(get_current_user)):
 2. If email domain is in `APPROVED_EMAIL_DOMAINS` → Auto-approved as `user`
 3. Otherwise → Gets `pending` role, waits for admin approval
 4. Admin approves at `/admin/users` → User gets `user` role
+
+---
+
+## 📊 Audit Logging System
+
+The template includes a comprehensive audit logging system that provides complete visibility into all system activity.
+
+### Two Modes of Logging
+
+| Mode | How it Works | Best For |
+|------|--------------|----------|
+| **Middleware (Automatic)** | Every HTTP request is logged automatically | Compliance, debugging, API analytics |
+| **Custom (Manual)** | Developers log specific business events | Admin actions, security events |
+
+### What's Automatically Logged
+
+- HTTP method, endpoint, query params
+- Request/response bodies (sensitive data masked)
+- Response status code and time
+- User info (from JWT token)
+- Client IP and user agent
+
+### Adding Custom Audit Logs
+
+```python
+from app.services.audit import audit
+
+# Log a business event
+await audit.log_user_action(
+    action="user.approve",
+    actor=current_user,
+    target_user_id=user_id,
+    target_user_email="john@example.com",
+)
+
+# Log a settings change
+await audit.log_settings_change(
+    actor=current_user,
+    setting_key="approved_domains",
+    old_value="old.com",
+    new_value="new.com",
+    request=request,
+)
+```
+
+### Sensitive Data Protection
+
+These fields are automatically masked in logs:
+- `password`, `secret`, `token`, `key`
+- `authorization`, `api_key`, `access_token`
+- `client_secret`, `credential`
+
+### Admin Features
+
+- **View logs**: `/admin/audit` - Searchable, filterable log viewer
+- **Export**: CSV and Excel export with filters
+- **Stats**: Real-time dashboard with API performance metrics
+
+### Configuration
+
+```bash
+# Disable middleware logging (not recommended)
+AUDIT_MIDDLEWARE_ENABLED=false
+
+# Add custom paths to exclude
+AUDIT_EXCLUDE_PATHS=/custom/path,/another/path
+
+# Limit body size (default 10KB)
+AUDIT_MAX_BODY_SIZE=10240
+```
+
+📖 **Full documentation**: [docs/Audit System Guide.md](docs/Audit%20System%20Guide.md)
 
 ---
 

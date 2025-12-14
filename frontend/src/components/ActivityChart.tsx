@@ -298,4 +298,3 @@ export function ActivityChart({
   )
 }
 
-export default ActivityChart

@@ -9,6 +9,12 @@ declare module 'next-auth' {
     error?: string
     accessTokenExpires?: number
     roles?: string[]
+    sub?: string  // User ID from Keycloak
+  }
+
+  interface User {
+    id?: string
+    sub?: string
   }
 }
 

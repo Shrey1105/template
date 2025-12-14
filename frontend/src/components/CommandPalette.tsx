@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Command } from 'cmdk'
 import { cn } from '@/lib/utils'
 import { Icons } from '@/components/ui/icons'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 
 interface CommandPaletteProps {
   open?: boolean
@@ -118,18 +119,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         e.preventDefault()
         setControlledOpen(!controlledOpen)
       }
-      // Escape to close
-      if (e.key === 'Escape' && controlledOpen) {
-        e.preventDefault()
-        setControlledOpen(false)
-      }
     }
 
     document.addEventListener('keydown', down)
     return () => document.removeEventListener('keydown', down)
   }, [controlledOpen, setControlledOpen])
 
-  // Focus input when opened
+  // Focus input when opened and clear search when closed
   React.useEffect(() => {
     if (controlledOpen) {
       // Small delay to ensure element is rendered
@@ -154,51 +150,22 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           window.location.reload()
           break
         case 'diagnostics':
-          // Would trigger diagnostics action
-          console.log('Running diagnostics...')
+          // TODO: Implement diagnostics action
           break
         case 'help':
-          // Would open help
-          console.log('Opening help...')
+          // TODO: Implement help action
           break
-        // Add more action handlers as needed
       }
     }
   }
 
-  if (!controlledOpen) return null
-
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className={cn(
-          'fixed inset-0 z-modal-backdrop',
-          'bg-brand-navy/20 backdrop-blur-sm',
-          'animate-fade-in'
-        )}
-        onClick={() => setControlledOpen(false)}
-        aria-hidden='true'
-      />
-
-      {/* Command Dialog */}
-      <div
-        role='dialog'
-        aria-modal='true'
-        aria-label='Command palette'
-        className={cn(
-          'fixed left-1/2 top-[20%] z-modal',
-          '-translate-x-1/2',
-          'mx-4 w-full max-w-xl',
-          'animate-scale-in'
-        )}
-      >
+    <Dialog open={controlledOpen} onOpenChange={setControlledOpen}>
+      <DialogContent className='overflow-hidden p-0 sm:max-w-xl [&>button]:hidden'>
         <Command
           className={cn(
-            'rounded-2xl',
+            'rounded-xl',
             'bg-white/95 backdrop-blur-xl',
-            'border border-white/60 ring-1 ring-black/[0.05]',
-            'shadow-float-lg',
             'overflow-hidden'
           )}
           loop
@@ -355,20 +322,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             </span>
           </div>
         </Command>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-// Hook to use command palette
-export function useCommandPalette() {
-  const [open, setOpen] = React.useState(false)
-
-  return {
-    open,
-    setOpen,
-    toggle: () => setOpen((prev) => !prev),
-  }
-}
-
-export default CommandPalette

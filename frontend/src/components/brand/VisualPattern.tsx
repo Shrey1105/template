@@ -80,4 +80,3 @@ export function VisualPattern({
   )
 }
 
-export default VisualPattern

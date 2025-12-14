@@ -24,4 +24,3 @@ export function useSessionRefresh() {
   return { session, status }
 }
 
-export default useSessionRefresh

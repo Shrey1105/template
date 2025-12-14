@@ -206,4 +206,3 @@ export const toast = {
   dismiss: hotToast.dismiss,
 }
 
-export default toast

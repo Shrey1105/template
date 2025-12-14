@@ -4,6 +4,11 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Icons } from '@/components/ui/icons'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 
 // Notification types
 type NotificationType = 'info' | 'success' | 'warning' | 'error'
@@ -134,31 +139,10 @@ function NotificationItem({
   )
 }
 
-interface NotificationCenterProps {
-  trigger?: React.ReactNode
-}
-
-export function NotificationCenter({ trigger }: NotificationCenterProps) {
-  const [isOpen, setIsOpen] = React.useState(false)
+export function NotificationCenter() {
   const [notifications, setNotifications] = React.useState(mockNotifications)
-  const dropdownRef = React.useRef<HTMLDivElement>(null)
 
   const unreadCount = notifications.filter((n) => !n.read).length
-
-  // Close on click outside
-  React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   const markAsRead = (id: string) => {
     setNotifications((prev) =>
@@ -171,13 +155,11 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
   }
 
   return (
-    <div className='relative' ref={dropdownRef}>
-      {/* Trigger */}
-      {trigger || (
+    <Popover>
+      <PopoverTrigger asChild>
         <Button
           variant='ghost'
           size='icon'
-          onClick={() => setIsOpen(!isOpen)}
           className='relative rounded-full text-muted-foreground hover:text-foreground'
         >
           <Icons.bell className='h-5 w-5' strokeWidth={1.5} />
@@ -195,82 +177,65 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
             </span>
           )}
         </Button>
-      )}
-
-      {/* Dropdown */}
-      {isOpen && (
-        <div
-          className={cn(
-            'absolute right-0 top-full z-dropdown mt-2',
-            'max-h-[400px] w-80',
-            'rounded-2xl',
-            'bg-white/95 backdrop-blur-xl',
-            'border border-white/60 ring-1 ring-black/[0.05]',
-            'shadow-float-lg',
-            'overflow-hidden',
-            'animate-fade-down'
+      </PopoverTrigger>
+      <PopoverContent align='end' className='w-80 p-0'>
+        {/* Header */}
+        <div className='flex items-center justify-between border-b border-border/50 px-4 py-3'>
+          <h3 className='font-display font-semibold text-foreground'>
+            Notifications
+          </h3>
+          {unreadCount > 0 && (
+            <Button
+              variant='link'
+              size='sm'
+              onClick={markAllAsRead}
+              className='h-auto p-0 text-xs text-brand-cornflower'
+            >
+              Mark all as read
+            </Button>
           )}
-        >
-          {/* Header */}
-          <div className='flex items-center justify-between border-b border-border/50 px-4 py-3'>
-            <h3 className='font-display font-semibold text-foreground'>
-              Notifications
-            </h3>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllAsRead}
-                className='text-xs text-brand-cornflower hover:underline'
-              >
-                Mark all as read
-              </button>
-            )}
-          </div>
+        </div>
 
-          {/* Notification list */}
-          <div className='max-h-[300px] overflow-y-auto p-2'>
-            {notifications.length === 0 ? (
-              <div className='py-8 text-center'>
-                <div className='mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted/50'>
-                  <Icons.checkCircle className='h-6 w-6 text-muted-foreground' />
-                </div>
-                <p className='text-sm font-medium text-foreground'>
-                  All caught up!
-                </p>
-                <p className='mt-1 text-xs text-muted-foreground'>
-                  No new notifications
-                </p>
+        {/* Notification list */}
+        <div className='max-h-[300px] overflow-y-auto p-2'>
+          {notifications.length === 0 ? (
+            <div className='py-8 text-center'>
+              <div className='mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted/50'>
+                <Icons.checkCircle className='h-6 w-6 text-muted-foreground' />
               </div>
-            ) : (
-              <div className='space-y-1'>
-                {notifications.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    onMarkAsRead={markAsRead}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Footer */}
-          {notifications.length > 0 && (
-            <div className='border-t border-border/50 p-2'>
-              <button
-                className={cn(
-                  'w-full rounded-lg py-2 text-sm font-medium',
-                  'text-brand-navy hover:bg-black/[0.02]',
-                  'transition-colors'
-                )}
-              >
-                View all notifications
-              </button>
+              <p className='text-sm font-medium text-foreground'>
+                All caught up!
+              </p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                No new notifications
+              </p>
+            </div>
+          ) : (
+            <div className='space-y-1'>
+              {notifications.map((notification) => (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={markAsRead}
+                />
+              ))}
             </div>
           )}
         </div>
-      )}
-    </div>
+
+        {/* Footer */}
+        {notifications.length > 0 && (
+          <div className='border-t border-border/50 p-2'>
+            <Button
+              variant='ghost'
+              className='w-full text-brand-navy'
+            >
+              View all notifications
+            </Button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   )
 }
 
-export default NotificationCenter

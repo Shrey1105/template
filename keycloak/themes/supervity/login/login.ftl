@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
+<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=true; section>
 
     <#if section = "header">
         Sign in to your account
@@ -60,10 +60,29 @@
     </#if>
 
     <#if section = "info">
-        <#if realm.password && realm.registrationAllowed && !registrationDisabled??>
+        <div class="sv-register-link">
             <span>Don't have an account?</span>
-            <a href="${url.registrationUrl}" class="sv-link">Create Account</a>
-        </#if>
+            <a href="javascript:void(0)" onclick="redirectToRegister()" class="sv-link">Create Account</a>
+        </div>
+        <script>
+            function redirectToRegister() {
+                // Get the redirect_uri from the current URL to determine the app's base URL
+                const urlParams = new URLSearchParams(window.location.search);
+                const redirectUri = urlParams.get('redirect_uri');
+                if (redirectUri) {
+                    try {
+                        const url = new URL(redirectUri);
+                        window.location.href = url.origin + '/auth/register';
+                    } catch (e) {
+                        // Fallback to localhost if parsing fails
+                        window.location.href = 'http://localhost:3001/auth/register';
+                    }
+                } else {
+                    // Fallback
+                    window.location.href = 'http://localhost:3001/auth/register';
+                }
+            }
+        </script>
     </#if>
 
     <#if section = "socialProviders">
