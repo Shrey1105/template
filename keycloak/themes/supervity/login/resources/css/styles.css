@@ -1,379 +1,274 @@
 /* ============================================
-   SUPERVITY KEYCLOAK LOGIN THEME
-   Brand Colors:
-   - Navy (Primary): #141A42
-   - Cornflower: #8AA2DF
-   - Purple: #535EA4
-   - Muted: #848EAA
-   - Light: #E7E7E7
-   - Black: #04060A
+   SUPERVITY LOGIN THEME - Clean & Professional
    ============================================ */
 
-/* Import Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-/* ============================================
-   BASE STYLES
-   ============================================ */
-* {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/* Reset */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
-body.login-pf {
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
-  min-height: 100vh;
+/* Base */
+body, html {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    background: #f8f9fa;
+    color: #1a1a2e;
 }
 
-/* ============================================
-   HEADER / LOGO
-   ============================================ */
-#kc-header {
-  background: transparent;
-  padding: 0;
-  margin: 0;
+/* Page Container */
+.sv-login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: #f8f9fa;
 }
 
-#kc-header-wrapper {
-  font-family: 'Inter', sans-serif;
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #141A42;
-  text-transform: none;
-  letter-spacing: -0.02em;
-  text-align: center;
-  padding: 2rem 0 1rem;
+.sv-login-container {
+    width: 100%;
+    max-width: 380px;
 }
 
-/* Hide default Keycloak text, show Supervity */
-.kc-logo-text {
-  display: none !important;
+/* Header with Logo */
+.sv-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 24px;
 }
 
-/* ============================================
-   LOGIN CARD
-   ============================================ */
-#kc-form-wrapper,
-.card-pf {
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -2px rgba(0, 0, 0, 0.1),
-    0 0 0 1px rgba(0, 0, 0, 0.05);
-  border: none;
-  padding: 2rem;
-  max-width: 420px;
-  margin: 0 auto;
+.sv-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-#kc-content {
-  padding: 0;
+.sv-logo svg {
+    width: 40px;
+    height: 40px;
 }
 
-#kc-content-wrapper {
-  padding: 0;
+.sv-brand {
+    font-size: 24px;
+    font-weight: 600;
+    color: #141A42;
+    letter-spacing: -0.3px;
 }
 
-/* Form title */
-#kc-page-title {
-  font-family: 'Inter', sans-serif;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #141A42;
-  text-align: center;
-  margin-bottom: 1.5rem;
-  letter-spacing: -0.01em;
+/* Card */
+.sv-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-/* ============================================
-   FORM INPUTS
-   ============================================ */
-.form-group {
-  margin-bottom: 1.25rem;
+.sv-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #141A42;
+    text-align: center;
+    margin-bottom: 24px;
 }
 
-.form-group label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #141A42;
-  margin-bottom: 0.5rem;
-  display: block;
+/* Form Fields */
+.sv-field {
+    margin-bottom: 16px;
 }
 
-#kc-form-login input[type="text"],
-#kc-form-login input[type="password"],
-#kc-form-login input[type="email"],
-.form-control {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  font-size: 0.9375rem;
-  color: #141A42;
-  background: #ffffff;
-  border: 1px solid #E7E7E7;
-  border-radius: 10px;
-  transition: all 0.2s ease;
-  box-sizing: border-box;
+.sv-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #4a5568;
+    margin-bottom: 6px;
 }
 
-#kc-form-login input[type="text"]:focus,
-#kc-form-login input[type="password"]:focus,
-#kc-form-login input[type="email"]:focus,
-.form-control:focus {
-  outline: none;
-  border-color: #8AA2DF;
-  box-shadow: 0 0 0 3px rgba(138, 162, 223, 0.15);
+.sv-input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #1a1a2e;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
 }
 
-#kc-form-login input[type="text"]::placeholder,
-#kc-form-login input[type="password"]::placeholder,
-#kc-form-login input[type="email"]::placeholder {
-  color: #848EAA;
+.sv-input:focus {
+    border-color: #8AA2DF;
+    box-shadow: 0 0 0 3px rgba(138, 162, 223, 0.15);
 }
 
-/* ============================================
-   BUTTONS
-   ============================================ */
-#kc-login,
-.btn-primary,
-input[type="submit"].btn-primary {
-  width: 100%;
-  padding: 0.875rem 1.5rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #ffffff;
-  background: linear-gradient(135deg, #141A42 0%, #1E2654 100%);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-transform: none;
-  letter-spacing: 0;
-  margin-top: 0.5rem;
+.sv-input::placeholder {
+    color: #a0aec0;
 }
 
-#kc-login:hover,
-.btn-primary:hover,
-input[type="submit"].btn-primary:hover {
-  background: linear-gradient(135deg, #1E2654 0%, #141A42 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(20, 26, 66, 0.3);
+/* Error */
+.sv-error {
+    display: block;
+    font-size: 13px;
+    color: #e53e3e;
+    margin-top: 4px;
 }
 
-#kc-login:active,
-.btn-primary:active {
-  transform: translateY(0);
+/* Options Row */
+.sv-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    font-size: 14px;
 }
 
-/* Secondary buttons */
-.btn-default {
-  background: #f8fafc;
-  border: 1px solid #E7E7E7;
-  color: #141A42;
-  border-radius: 10px;
-  padding: 0.75rem 1.5rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
+.sv-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #718096;
+    cursor: pointer;
 }
 
-.btn-default:hover {
-  background: #E7E7E7;
-  border-color: #848EAA;
+.sv-checkbox input {
+    width: 14px;
+    height: 14px;
+    accent-color: #141A42;
 }
 
-/* ============================================
-   LINKS
-   ============================================ */
-a,
-#kc-registration span a,
-#kc-form-options .checkbox label a {
-  color: #535EA4;
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.2s ease;
+/* Links */
+.sv-link {
+    color: #535EA4;
+    text-decoration: none;
+    font-size: 14px;
 }
 
-a:hover,
-#kc-registration span a:hover {
-  color: #141A42;
-  text-decoration: underline;
+.sv-link:hover {
+    text-decoration: underline;
 }
 
-/* Forgot password link */
-#kc-form-options {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 1rem;
-  font-size: 0.875rem;
+/* Button */
+.sv-button {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #141A42;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
-#kc-form-options .checkbox {
-  margin: 0;
+.sv-button:hover {
+    background: #1e2654;
 }
 
-#kc-form-options .checkbox label {
-  color: #848EAA;
-  font-size: 0.875rem;
+.sv-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
-/* ============================================
-   CHECKBOX
-   ============================================ */
-input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
-  border: 1px solid #E7E7E7;
-  border-radius: 4px;
-  margin-right: 0.5rem;
-  accent-color: #141A42;
+/* Alerts */
+.sv-alert {
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
 }
 
-/* ============================================
-   ALERTS & MESSAGES
-   ============================================ */
-.alert {
-  border-radius: 10px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-  border: none;
-  font-size: 0.875rem;
+.sv-alert-error {
+    background: #fff5f5;
+    color: #c53030;
+    border: 1px solid #feb2b2;
 }
 
-.alert-error,
-.alert-danger {
-  background: #fef2f2;
-  color: #991b1b;
-  border-left: 4px solid #dc2626;
+.sv-alert-warning {
+    background: #fffaf0;
+    color: #c05621;
+    border: 1px solid #fbd38d;
 }
 
-.alert-warning {
-  background: #fffbeb;
-  color: #92400e;
-  border-left: 4px solid #f59e0b;
+.sv-alert-success {
+    background: #f0fff4;
+    color: #276749;
+    border: 1px solid #9ae6b4;
 }
 
-.alert-success {
-  background: #f0fdf4;
-  color: #166534;
-  border-left: 4px solid #22c55e;
+.sv-alert-info {
+    background: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #90cdf4;
 }
 
-.alert-info {
-  background: #eff6ff;
-  color: #1e40af;
-  border-left: 4px solid #3b82f6;
+/* Info Section */
+.sv-info {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #718096;
 }
 
-/* ============================================
-   FOOTER & INFO
-   ============================================ */
-#kc-info,
-#kc-info-wrapper {
-  text-align: center;
-  margin-top: 1.5rem;
-  font-size: 0.875rem;
-  color: #848EAA;
+.sv-info a {
+    margin-left: 4px;
 }
 
-/* Hide powered by Keycloak */
-.kc-logo-wrapper,
-#kc-info-wrapper .kc-logo {
-  display: none !important;
+/* Social Divider */
+.sv-divider {
+    display: flex;
+    align-items: center;
+    margin: 20px 0;
+    color: #a0aec0;
+    font-size: 13px;
 }
 
-/* Registration link */
-#kc-registration {
-  text-align: center;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #E7E7E7;
+.sv-divider::before,
+.sv-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e2e8f0;
 }
 
-#kc-registration span {
-  color: #848EAA;
-  font-size: 0.875rem;
+.sv-divider span {
+    padding: 0 12px;
 }
 
-/* ============================================
-   SOCIAL LOGIN BUTTONS
-   ============================================ */
-#kc-social-providers {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #E7E7E7;
+/* Social Buttons */
+.sv-social {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-#kc-social-providers ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.sv-social-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #4a5568;
+    font-size: 14px;
+    text-decoration: none;
+    transition: background 0.15s ease;
 }
 
-#kc-social-providers li {
-  margin-bottom: 0.75rem;
+.sv-social-btn:hover {
+    background: #f7fafc;
 }
 
-#kc-social-providers a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1rem;
-  border: 1px solid #E7E7E7;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #141A42;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-#kc-social-providers a:hover {
-  background: #f8fafc;
-  border-color: #8AA2DF;
-  text-decoration: none;
-}
-
-/* ============================================
-   PASSWORD VISIBILITY TOGGLE
-   ============================================ */
-.pf-c-button.pf-m-control {
-  background: transparent;
-  border: none;
-  color: #848EAA;
-  padding: 0.5rem;
-}
-
-.pf-c-button.pf-m-control:hover {
-  color: #141A42;
-}
-
-/* ============================================
-   RESPONSIVE
-   ============================================ */
+/* Responsive */
 @media (max-width: 480px) {
-  #kc-form-wrapper,
-  .card-pf {
-    margin: 1rem;
-    padding: 1.5rem;
-  }
-  
-  #kc-header-wrapper {
-    font-size: 1.5rem;
-    padding: 1.5rem 0 0.75rem;
-  }
-}
-
-/* ============================================
-   HIDE UNWANTED ELEMENTS
-   ============================================ */
-.login-pf .container-fluid {
-  padding: 0;
-}
-
-.login-pf-page .login-pf-brand {
-  display: none;
-}
-
-/* Clean up container */
-.login-pf-page .container {
-  padding: 2rem 1rem;
+    .sv-card {
+        padding: 24px;
+    }
 }

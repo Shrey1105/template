@@ -96,8 +96,7 @@ function SignInContent() {
   const errorMessage = getErrorMessage(error)
 
   return (
-    <div className='flex min-h-screen items-center justify-center bg-background p-4'>
-      <motion.div
+    <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
@@ -187,8 +186,7 @@ function SignInContent() {
             </motion.div>
           </CardContent>
         </Card>
-      </motion.div>
-    </div>
+    </motion.div>
   )
 }
 

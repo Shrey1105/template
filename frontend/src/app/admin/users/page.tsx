@@ -80,7 +80,7 @@ export default function AdminUsersPage() {
     setIsLoading(true)
     setError(null)
     try {
-      const data = await apiClient.get<User[]>('/admin/users')
+      const data = await apiClient.get<User[]>('/api/admin/users')
       setUsers(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load users')
@@ -92,7 +92,7 @@ export default function AdminUsersPage() {
   const handleApprove = async (userId: string) => {
     setActionLoading(userId)
     try {
-      await apiClient.post(`/admin/users/${userId}/approve`)
+      await apiClient.post(`/api/admin/users/${userId}/approve`)
       // Update local state
       setUsers((prev) =>
         prev.map((user) =>
@@ -114,7 +114,7 @@ export default function AdminUsersPage() {
     }
     setActionLoading(userId)
     try {
-      await apiClient.post(`/admin/users/${userId}/reject`)
+      await apiClient.post(`/api/admin/users/${userId}/reject`)
       // Update local state
       setUsers((prev) =>
         prev.map((user) =>

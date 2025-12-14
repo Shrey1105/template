@@ -132,87 +132,84 @@ export default function RegisterPage() {
   // Success state
   if (isSuccess) {
     return (
-      <div className='flex min-h-screen items-center justify-center bg-background p-4'>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className='w-full max-w-md'
-        >
-          <Card className='relative overflow-hidden bg-white shadow-float-lg'>
-            <CardWatermark opacity={4} scale={1} />
-            <CardHeader className='relative z-10 space-y-4 pb-8 text-center'>
-              <motion.div
-                className='mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-500 shadow-xl'
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{
-                  delay: 0.2,
-                  type: 'spring',
-                  stiffness: 200,
-                  damping: 15,
-                }}
-              >
-                <Icons.check className='h-10 w-10 text-white' />
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.4 }}
-              >
-                <CardTitle className='text-display-5 font-bold text-brand-navy'>
-                  Registration Complete!
-                </CardTitle>
-              </motion.div>
-            </CardHeader>
-            <CardContent className='relative z-10 space-y-6 px-8 pb-8'>
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.4 }}
-                className='space-y-4'
-              >
-                <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center'>
-                  <Icons.mail className='mx-auto mb-3 h-8 w-8 text-emerald-600' />
-                  <p className='text-sm text-emerald-800'>{successMessage}</p>
-                </div>
-
-                {requiresApproval && (
-                  <div className='rounded-xl border border-amber-200 bg-amber-50 p-4 text-center'>
-                    <Icons.clock className='mx-auto mb-3 h-8 w-8 text-amber-600' />
-                    <p className='text-sm font-medium text-amber-800'>Admin Approval Required</p>
-                    <p className='mt-1 text-xs text-amber-700'>
-                      Your email domain requires manual approval. An admin will review your request shortly.
-                    </p>
-                  </div>
-                )}
-
-                <Button
-                  onClick={() => router.push('/auth/signin')}
-                  variant='gradient'
-                  size='lg'
-                  className='group w-full py-6 text-base'
-                >
-                  Continue to Sign In
-                  <Icons.arrowRight className='ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1' />
-                </Button>
-              </motion.div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    )
-  }
-
-  return (
-    <div className='flex min-h-screen items-center justify-center bg-background p-4'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
         className='w-full max-w-md'
       >
-        <Card className='relative overflow-hidden bg-white shadow-float-lg transition-shadow duration-500 hover:shadow-accent'>
+        <Card className='relative overflow-hidden bg-white shadow-float-lg'>
+          <CardWatermark opacity={4} scale={1} />
+          <CardHeader className='relative z-10 space-y-4 pb-8 text-center'>
+            <motion.div
+              className='mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-500 shadow-xl'
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{
+                delay: 0.2,
+                type: 'spring',
+                stiffness: 200,
+                damping: 15,
+              }}
+            >
+              <Icons.check className='h-10 w-10 text-white' />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.4 }}
+            >
+              <CardTitle className='text-display-5 font-bold text-brand-navy'>
+                Registration Complete!
+              </CardTitle>
+            </motion.div>
+          </CardHeader>
+          <CardContent className='relative z-10 space-y-6 px-8 pb-8'>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4, duration: 0.4 }}
+              className='space-y-4'
+            >
+              <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center'>
+                <Icons.mail className='mx-auto mb-3 h-8 w-8 text-emerald-600' />
+                <p className='text-sm text-emerald-800'>{successMessage}</p>
+              </div>
+
+              {requiresApproval && (
+                <div className='rounded-xl border border-amber-200 bg-amber-50 p-4 text-center'>
+                  <Icons.clock className='mx-auto mb-3 h-8 w-8 text-amber-600' />
+                  <p className='text-sm font-medium text-amber-800'>Admin Approval Required</p>
+                  <p className='mt-1 text-xs text-amber-700'>
+                    Your email domain requires manual approval. An admin will review your request shortly.
+                  </p>
+                </div>
+              )}
+
+              <Button
+                onClick={() => router.push('/auth/signin')}
+                variant='gradient'
+                size='lg'
+                className='group w-full py-6 text-base'
+              >
+                Continue to Sign In
+                <Icons.arrowRight className='ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1' />
+              </Button>
+            </motion.div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    )
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95, y: 20 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+      className='w-full max-w-md'
+    >
+      <Card className='relative overflow-hidden bg-white shadow-float-lg transition-shadow duration-500 hover:shadow-accent'>
           <CardWatermark opacity={4} scale={1} />
           <CardHeader className='relative z-10 space-y-4 pb-6 text-center'>
             <motion.div
@@ -399,9 +396,8 @@ export default function RegisterPage() {
               </p>
             </form>
           </CardContent>
-        </Card>
-      </motion.div>
-    </div>
+      </Card>
+    </motion.div>
   )
 }
 

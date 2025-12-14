@@ -1,307 +1,371 @@
 # AI Command Center - Full-Stack Template
 
-This repository contains a production-ready, secure, and scalable template for building modern, AI-first web applications. It features a Python/FastAPI backend, a Next.js/React frontend, and Keycloak for identity management, all fully containerized with Docker and backed by PostgreSQL.
+A production-ready template for building modern, AI-first web applications with Python/FastAPI backend, Next.js/React frontend, and Keycloak for identity management.
 
 ---
 
-### ✨ Core Features
+## 🚨 For New Client Projects - Read This First!
 
-*   **Production-Ready Stack:** FastAPI, Next.js, PostgreSQL, and Keycloak working in harmony.
-*   **Pluggable Authorization Engine:** Define complex, context-aware access control rules in simple JSON. Secure by default.
-*   **Fully Containerized:** A consistent and reproducible development environment powered by Docker and Docker Compose.
-*   **Cloud-Ready:** Keycloak deploys to Google Cloud Run with Cloud SQL for centralized authentication.
-*   **Excellent Developer Experience:** Get up and running with a single command. Includes out-of-the-box user roles, test accounts, database migrations, code formatting, and linting.
-*   **AI-First Architecture:** Designed from the ground up to support building "AI Command Centers" where AI is a primary actor.
+When starting a new project from this template, you need to understand what's **real functionality** vs **demo/placeholder**:
 
----
+### What's Real (Production-Ready)
 
-### 💻 Technology Stack
+| Component | Description |
+|-----------|-------------|
+| **Authentication** | Full OAuth2/OIDC flow with Keycloak |
+| **Authorization Engine** | JSON-based RBAC/ABAC policy system |
+| **User Registration** | Self-registration with domain-based approval |
+| **Admin User Management** | `/admin/users` - Approve/reject pending users |
+| **Database Setup** | PostgreSQL with Alembic migrations |
+| **API Structure** | FastAPI with dependency injection |
+| **Session Management** | NextAuth.js with token refresh |
 
-| Area      | Technology                                    | Purpose                                       |
-|-----------|-----------------------------------------------|-----------------------------------------------|
-| Backend   | **Python 3.11** with **FastAPI**              | High-performance, modern API development.     |
-| Frontend  | **Next.js 15** with **React 19** & **TypeScript** | A robust framework for building user interfaces.  |
-| Identity  | **Keycloak 24** on **Google Cloud Run**       | Centralized, persistent, and scalable IAM.    |
-| Database  | **PostgreSQL 15** (Local) + **Cloud SQL** (Keycloak) | Reliable, feature-rich relational database.   |
-| DevOps    | **Docker** & **Docker Compose**               | Containerization and service orchestration.     |
+### What's Demo (Replace for Production)
 
----
+| Page | Location | Action Required |
+|------|----------|-----------------|
+| **Dashboard** | `/` (page.tsx) | Replace mock stats with real data |
+| **Workbench** | `/workbench` | Add your actual AI tools/features |
+| **Settings** | `/settings` | Implement real settings functionality |
+| **Brand & Design** | `/brand` | **Remove from sidebar** (internal reference only) |
 
-### ✅ Prerequisites
-
-Ensure you have the following installed on your local machine:
-*   [Docker](https://www.docker.com/get-started)
-*   [Docker Compose](https://docs.docker.com/compose/install/) (usually included with Docker Desktop)
-*   [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (for cloud deployment)
-*   `make` (available on macOS and Linux, or via Chocolatey/WSL on Windows)
-
----
-
-### 🚀 Getting Started (Local Development)
-
-Follow these steps to get your local development environment running.
-
-#### 1. Clone the Repository
-```bash
-git clone https://github.com/super-mohit/template.git
-cd template
-```
-
-#### 2. Create Your Environment File
-Copy the example environment file. This is your single source of truth for all local configuration.
-```bash
-cp .env.example .env
-```
-
-#### 3. Configure Environment Variables
-Open the `.env` file and fill in the required values:
+### Required Customizations
 
 ```bash
-# Generate NEXTAUTH_SECRET
-openssl rand -base64 32
+# 1. Remove Brand page from sidebar (it's a design reference, not for end users)
+# Edit: frontend/src/components/layout/Sidebar.tsx
+# Remove this line from navItems:
+{ href: '/brand', label: 'Brand & Design', icon: Icons.palette },
+
+# 2. Update Keycloak realm name and client
+# Edit: keycloak/import/supervity-realm.json
+# Edit: .env files
+
+# 3. Configure approved email domains
+# Edit: .env → APPROVED_EMAIL_DOMAINS=yourclient.com,partner.com
+
+# 4. Update branding
+# Edit: frontend/src/components/brand/ (logo, colors)
+# Edit: keycloak/themes/supervity/ (login page theme)
 ```
-
-**Required variables:**
-- `NEXTAUTH_SECRET` - Paste the generated value
-- `KEYCLOAK_CLIENT_SECRET` - Already pre-configured as `supervity-witty`
-
-> ⚠️ **Important:** The client secret is set to `supervity-witty` for team consistency. **Do NOT regenerate it** in the Keycloak Admin Console, as this will break authentication for other team members.
-
-#### 4. Launch the Application
-```bash
-make up
-```
-
-#### 5. You're All Set!
-*   **Frontend Application:** [http://localhost:3001/app1](http://localhost:3001/app1)
-*   **Backend API Docs:** [http://localhost:8001/docs](http://localhost:8001/docs)
-
-**Pre-configured Application Users:**
-| Username | Password | Role |
-|----------|----------|------|
-| `super_admin` | `password` | Admin |
-| `super_user` | `password` | User |
 
 ---
 
-## ☁️ Cloud Deployment (Keycloak on Google Cloud Run)
+## ✨ Core Features
 
-This template uses a **centralized Keycloak** hosted on Google Cloud Run with Cloud SQL PostgreSQL. This means all developers share the same authentication server.
+- **Production-Ready Stack:** FastAPI, Next.js, PostgreSQL, and Keycloak
+- **Pluggable Authorization Engine:** Complex access control rules in JSON
+- **User Self-Registration:** With domain-based auto-approval or admin approval
+- **Custom Keycloak Theme:** Branded login/registration pages
+- **Fully Containerized:** Docker and Docker Compose
+- **Cloud-Ready:** Keycloak deploys to Google Cloud Run with Cloud SQL
+
+---
+
+## 💻 Technology Stack
+
+| Area | Technology | Purpose |
+|------|------------|---------|
+| Backend | **Python 3.11** + **FastAPI** | High-performance API |
+| Frontend | **Next.js 15** + **React 19** + **TypeScript** | Modern UI framework |
+| Identity | **Keycloak 24** on **Google Cloud Run** | Centralized IAM |
+| Database | **PostgreSQL 15** | Application data |
+| DevOps | **Docker** + **Docker Compose** | Containerization |
+
+---
+
+## 🚀 Getting Started (Local Development)
 
 ### Prerequisites
 
-1. Google Cloud project with billing enabled
-2. `gcloud` CLI authenticated: `gcloud auth login`
-3. Docker configured for Artifact Registry
+- [Docker](https://www.docker.com/get-started) & Docker Compose
+- [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (for deployment)
+- `make` (macOS/Linux)
 
-### Step 1: Create Cloud SQL Database
-
-```bash
-# Create PostgreSQL instance (if not exists)
-gcloud sql instances create YOUR_INSTANCE_NAME \
-  --database-version=POSTGRES_15 \
-  --tier=db-g1-small \
-  --region=us-central1 \
-  --project=YOUR_PROJECT_ID
-
-# Create keycloak database
-gcloud sql databases create keycloak \
-  --instance=YOUR_INSTANCE_NAME \
-  --project=YOUR_PROJECT_ID
-
-# Set postgres password and store in Secret Manager
-NEW_PW=$(openssl rand -base64 24)
-gcloud sql users set-password postgres \
-  --instance=YOUR_INSTANCE_NAME \
-  --password="$NEW_PW" \
-  --project=YOUR_PROJECT_ID
-
-gcloud secrets create db-password --data-file=<(echo -n "$NEW_PW") --project=YOUR_PROJECT_ID
-```
-
-### Step 2: Create Artifact Registry Repository
+### Quick Start
 
 ```bash
-gcloud artifacts repositories create template-deployment \
-  --repository-format=docker \
-  --location=us-central1 \
-  --description="Template deployment Docker images" \
-  --project=YOUR_PROJECT_ID
+# 1. Clone
+git clone https://github.com/your-org/your-repo.git
+cd your-repo
+
+# 2. Create environment file
+cp .env.example .env
+
+# 3. Generate NextAuth secret
+openssl rand -base64 32
+# → Paste into .env as NEXTAUTH_SECRET
+
+# 4. Start everything
+make up
+
+# 5. Access the app
+# Frontend: http://localhost:3001
+# Backend API: http://localhost:8001/docs
+# Keycloak Admin: https://supervity-keycloak-67689851625.us-central1.run.app/admin
 ```
 
-### Step 3: Build and Push Keycloak Image
+### Default Test Users
 
-```bash
-# Configure Docker for Artifact Registry
-gcloud auth configure-docker us-central1-docker.pkg.dev
-
-# Build for AMD64 (required for Cloud Run)
-docker buildx build \
-  --platform=linux/amd64 \
-  -f keycloak/Dockerfile.cloud \
-  -t us-central1-docker.pkg.dev/YOUR_PROJECT_ID/template-deployment/keycloak:v1 \
-  ./keycloak \
-  --push
-```
-
-### Step 4: Grant Secret Access to Cloud Run
-
-```bash
-# Get the default compute service account
-SA="$(gcloud projects describe YOUR_PROJECT_ID --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
-
-# Grant access to the database password secret
-gcloud secrets add-iam-policy-binding db-password \
-  --member="serviceAccount:$SA" \
-  --role="roles/secretmanager.secretAccessor" \
-  --project=YOUR_PROJECT_ID
-```
-
-### Step 5: Deploy Keycloak to Cloud Run
-
-```bash
-# Get Cloud SQL connection name
-CONNECTION_NAME=$(gcloud sql instances describe YOUR_INSTANCE_NAME \
-  --project=YOUR_PROJECT_ID \
-  --format="value(connectionName)")
-
-# Get Cloud SQL public IP
-DB_HOST=$(gcloud sql instances describe YOUR_INSTANCE_NAME \
-  --project=YOUR_PROJECT_ID \
-  --format="value(ipAddresses[0].ipAddress)")
-
-# Authorize all IPs (for Cloud Run serverless)
-gcloud sql instances patch YOUR_INSTANCE_NAME \
-  --authorized-networks=0.0.0.0/0 \
-  --project=YOUR_PROJECT_ID \
-  --quiet
-
-# Deploy to Cloud Run
-gcloud run deploy supervity-auth \
-  --image=us-central1-docker.pkg.dev/YOUR_PROJECT_ID/template-deployment/keycloak:v1 \
-  --platform=managed \
-  --region=us-central1 \
-  --allow-unauthenticated \
-  --port=8080 \
-  --memory=2Gi \
-  --cpu=2 \
-  --min-instances=0 \
-  --max-instances=2 \
-  --timeout=600 \
-  --cpu-boost \
-  --set-env-vars="KC_DB=postgres,KC_DB_URL_HOST=$DB_HOST,KC_DB_URL_PORT=5432,KC_DB_URL_DATABASE=keycloak,KC_DB_USERNAME=postgres,KC_PROXY=edge,KC_HOSTNAME_STRICT=false,KC_HTTP_ENABLED=true,KEYCLOAK_ADMIN=admin,KEYCLOAK_ADMIN_PASSWORD=admin" \
-  --set-secrets="KC_DB_PASSWORD=db-password:latest" \
-  --project=YOUR_PROJECT_ID
-```
-
-### Step 6: Set Hostname (After Deployment)
-
-After deployment, get the Cloud Run URL and set the hostname:
-
-```bash
-# Get the service URL
-SERVICE_URL=$(gcloud run services describe supervity-auth \
-  --region=us-central1 \
-  --project=YOUR_PROJECT_ID \
-  --format="value(status.url)")
-
-# Extract hostname (remove https://)
-HOSTNAME=$(echo $SERVICE_URL | sed 's|https://||')
-
-# Update with hostname
-gcloud run services update supervity-auth \
-  --update-env-vars="KC_HOSTNAME=$HOSTNAME" \
-  --region=us-central1 \
-  --project=YOUR_PROJECT_ID
-```
-
-### Step 7: Update Local Configuration
-
-Update your `.env` file with the Cloud Run URL:
-
-```bash
-KEYCLOAK_SERVER_URL=https://YOUR_CLOUD_RUN_URL.run.app
-NEXT_PUBLIC_KEYCLOAK_URL=https://YOUR_CLOUD_RUN_URL.run.app
-```
-
-### Step 8: Configure Keycloak Redirect URIs
-
-1. Go to: `https://YOUR_CLOUD_RUN_URL.run.app/admin`
-2. Login: `admin` / `admin`
-3. Switch to **supervity** realm
-4. Go to: **Clients** → **super-client-dnh-dev-0001** → **Settings**
-5. Add **Valid Redirect URIs:**
-   - `http://localhost:3001/*`
-   - `http://localhost:3001/app1/*`
-6. Add **Web Origins:** `http://localhost:3001`
-7. Save
-
-> **Note:** The client secret is pre-configured as `supervity-witty` and is already set in `.env.example`. Do NOT regenerate it in Keycloak as this will break authentication for all team members.
+| Email | Password | Role |
+|-------|----------|------|
+| `admin@supervity.ai` | `Admin123!` | Admin |
+| `user@supervity.ai` | `User123!` | User |
 
 ---
 
-### 🛠️ Core `make` Commands
-
-Use these shortcuts to manage your development environment:
-
-| Command           | Description                                                        |
-|-------------------|--------------------------------------------------------------------|
-| `make up`         | ✅ Build and start all services in the background.                   |
-| `make down`       | 🛑 Stop and remove all running containers.                         |
-| `make logs-be`    | 👀 View the real-time logs for the backend service.                  |
-| `make logs-fe`    | 👀 View the real-time logs for the frontend service.                 |
-| `make format`     | 🎨 Automatically format all backend and frontend code.               |
-| `make lint`       | 🔍 Lint all backend and frontend code for issues.                    |
-| `make test-be`    | 🧪 Run the backend test suite with pytest.                           |
-| `make migrate-up` | ⬆️  Apply all pending database migrations to the application DB.   |
-| `make cloud-build`| 🔨 Build Keycloak Docker image for Cloud Run.                       |
-| `make cloud-push` | 🚀 Push Keycloak image to Artifact Registry.                        |
-
----
-
-### 📂 Project Structure
+## 📂 Project Structure
 
 ```
 .
-├── app/                  # The Python/FastAPI backend application
-├── docs/                 # All project documentation (Playbook, Guides)
-├── frontend/             # The Next.js/React frontend application
-├── gunicorn/             # Gunicorn configuration for dev/prod
-├── keycloak/
-│   ├── import/           # Keycloak realm configuration (auto-imported)
-│   └── Dockerfile.cloud  # Cloud Run optimized Keycloak image
-├── packages/             # Python dependency lists
-├── utils/                # Shared utility scripts (e.g., wait_for_db.py)
-├── tests/                # Backend test suite
-├── docker-compose.yml    # Orchestrates local services (no Keycloak)
-├── Makefile              # Command shortcuts for development
-└── README.md             # You are here!
+├── app/                      # FastAPI Backend
+│   ├── main.py              # API routes and endpoints
+│   ├── security.py          # Auth/token validation
+│   ├── authz.py             # Authorization engine
+│   ├── authz.map.json       # Authorization rules (EDIT THIS)
+│   ├── public.map.json      # Public endpoints list
+│   ├── models/              # SQLAlchemy ORM models
+│   ├── schemas/             # Pydantic schemas
+│   ├── services/            # Business logic
+│   │   └── keycloak_admin.py  # Keycloak Admin API client
+│   └── core/
+│       ├── database.py      # DB connection
+│       └── storage.py       # File storage abstraction
+│
+├── frontend/                 # Next.js Frontend
+│   └── src/
+│       ├── app/             # App Router pages
+│       │   ├── page.tsx     # Dashboard (DEMO - customize)
+│       │   ├── workbench/   # Workbench (DEMO - customize)
+│       │   ├── settings/    # Settings (DEMO - customize)
+│       │   ├── brand/       # Brand reference (REMOVE from sidebar)
+│       │   ├── admin/users/ # User Management (REAL)
+│       │   └── auth/        # Auth pages (REAL)
+│       ├── components/
+│       │   ├── layout/      # Header, Sidebar, etc.
+│       │   ├── ui/          # Reusable UI components
+│       │   └── brand/       # Logo and branding components
+│       ├── lib/
+│       │   ├── api-client.ts  # Backend API client
+│       │   └── utils.ts
+│       └── middleware.ts    # Auth middleware
+│
+├── keycloak/                # Keycloak Configuration
+│   ├── README.md            # Detailed Keycloak docs
+│   ├── Dockerfile.cloud     # Cloud Run image
+│   ├── import/
+│   │   └── supervity-realm.json  # Realm config
+│   └── themes/
+│       └── supervity/       # Custom login theme
+│
+├── deployment/              # Deployment scripts
+│   └── deploy-keycloak.sh   # Keycloak GCP deployment
+│
+├── alembic/                 # Database migrations
+├── tests/                   # Backend tests
+├── docker-compose.yml       # Local development
+├── Makefile                 # Dev commands
+└── .env.example             # Environment template
 ```
 
 ---
 
-### 🏗️ Architecture Diagram
+## 🔐 Authentication & Authorization
 
-The following diagram illustrates the complete authentication and authorization flow in this template, showing how the User Browser, Frontend, Backend, Keycloak, and databases interact:
+### How It Works
 
-![Architecture Diagram](./docs/architecture-diagram.png)
+1. **User clicks "Sign In"** → Redirected to Keycloak
+2. **Keycloak authenticates** → Returns tokens to frontend
+3. **Frontend stores tokens** → NextAuth.js manages session
+4. **API calls include token** → Backend validates with Keycloak
+5. **Authorization engine checks** → Policies in `authz.map.json`
 
-This diagram covers:
-*   **OAuth 2.0 / OpenID Connect Flow:** From initial login through token exchange and validation
-*   **Session Management:** How NextAuth.js manages encrypted sessions
-*   **API Authorization:** Token validation and backend security boundaries
-*   **Database Interactions:** Both the application database and Keycloak's PostgreSQL instance
+### Adding Protected Endpoints
+
+```python
+# app/main.py
+@api_router.get("/api/my-endpoint")
+def my_endpoint(user: dict = Depends(get_current_user)):
+    # User is authenticated
+    return {"message": f"Hello {user['preferred_username']}"}
+```
+
+```json
+// app/authz.map.json
+{
+  "/api/my-endpoint": {
+    "ANY": ["admin", "user"]  // Requires admin OR user role
+  }
+}
+```
+
+### User Registration Flow
+
+1. User registers at `/auth/register`
+2. If email domain is in `APPROVED_EMAIL_DOMAINS` → Auto-approved as `user`
+3. Otherwise → Gets `pending` role, waits for admin approval
+4. Admin approves at `/admin/users` → User gets `user` role
 
 ---
 
-### 🚀 Next Steps
+## 🎨 Frontend Customization
 
-*   To understand the core philosophy, read the **[AI Command Center Playbook](./docs/cc-playbook.md)**.
-*   To learn how to add new APIs and secure them, consult the **[Keycloak Developer Guide](./docs/Keycloak%20Developer%20Guide.md)**.
-*   To understand the production deployment strategy, read the **[Deployment Guide](./docs/DEPLOYMENT.md)**.
+### Sidebar Navigation
+
+Edit `frontend/src/components/layout/Sidebar.tsx`:
+
+```typescript
+const navItems: NavSection[] = [
+  {
+    title: 'Platform',
+    items: [
+      { href: '/', label: 'Dashboard', icon: Icons.dashboard },
+      { href: '/workbench', label: 'Workbench', icon: Icons.workbench },
+      // Add your pages here
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { href: '/admin/users', label: 'User Management', icon: Icons.users, adminOnly: true },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { href: '/settings', label: 'Settings', icon: Icons.settings },
+      // REMOVE: { href: '/brand', label: 'Brand & Design', icon: Icons.palette },
+    ],
+  },
+]
+```
+
+### Brand Colors
+
+Located in `frontend/tailwind.config.js`:
+
+```javascript
+brand: {
+  black: "#04060A",
+  navy: "#141A42",      // Primary
+  cornflower: "#8AA2DF", // Accent
+  muted: "#848EAA",
+  purple: "#535EA4",
+  light: "#E7E7E7",
+}
+```
+
+### Logo
+
+Edit `frontend/src/components/brand/Logomark.tsx`
 
 ---
 
-### ✏️ Customizing This README
+## ☁️ Keycloak Deployment
 
-**Remember to edit this README to describe your new application, removing or replacing these setup instructions with documentation relevant to your project.**
+See `keycloak/README.md` for detailed deployment instructions.
+
+### Quick Deploy
+
+```bash
+# Full deployment (creates Cloud SQL + deploys Keycloak)
+./deployment/deploy-keycloak.sh all
+
+# Just redeploy (after theme changes)
+./deployment/deploy-keycloak.sh build
+./deployment/deploy-keycloak.sh deploy
+```
+
+### Current Keycloak Instance
+
+| | |
+|---|---|
+| **URL** | https://supervity-keycloak-67689851625.us-central1.run.app |
+| **Admin** | admin / admin |
+| **Realm** | supervity |
+| **Client** | super-client-dnh-dev-0001 |
+
+---
+
+## 🛠️ Make Commands
+
+| Command | Description |
+|---------|-------------|
+| `make up` | Start all services |
+| `make down` | Stop all services |
+| `make logs-be` | View backend logs |
+| `make logs-fe` | View frontend logs |
+| `make format` | Format all code |
+| `make lint` | Lint all code |
+| `make test-be` | Run backend tests |
+| `make migrate-up` | Apply database migrations |
+
+---
+
+## 📝 Environment Variables
+
+### Required
+
+| Variable | Description |
+|----------|-------------|
+| `NEXTAUTH_SECRET` | Random secret for NextAuth.js |
+| `KEYCLOAK_SERVER_URL` | Keycloak URL |
+| `KEYCLOAK_CLIENT_ID` | OAuth client ID |
+| `KEYCLOAK_CLIENT_SECRET` | OAuth client secret |
+
+### Optional
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `APPROVED_EMAIL_DOMAINS` | `supervity.ai` | Domains for auto-approval |
+| `KEYCLOAK_ADMIN_USERNAME` | `admin` | For Admin API access |
+| `KEYCLOAK_ADMIN_PASSWORD` | `admin` | For Admin API access |
+
+---
+
+## 🧪 Testing
+
+```bash
+# Backend tests
+make test-be
+
+# Or manually
+docker-compose exec backend pytest tests/ -v
+```
+
+---
+
+## 📚 Documentation
+
+- **[Keycloak Guide](./keycloak/README.md)** - Detailed Keycloak configuration
+- **[Authorization Guide](./docs/Keycloak%20Developer%20Guide.md)** - How to secure APIs
+- **[Deployment Guide](./docs/DEPLOYMENT.md)** - Production deployment
+
+---
+
+## ⚠️ Common Issues
+
+### "OAuth error" when logging in
+Clear cookies or use incognito. The app auto-clears stale sessions on error.
+
+### API returns 401
+Check that token is being passed. See browser Network tab for Authorization header.
+
+### Admin page shows "Not Found"
+Ensure API calls use `/api/admin/users` not `/admin/users`.
+
+### Keycloak theme not updating
+Rebuild and redeploy: `./deployment/deploy-keycloak.sh build && ./deployment/deploy-keycloak.sh deploy`
+
+---
+
+## 🏁 Checklist for New Projects
+
+- [ ] Clone template and rename repository
+- [ ] Update `.env` with new secrets
+- [ ] Remove `/brand` page from sidebar
+- [ ] Update branding (logo, colors, company name)
+- [ ] Configure `APPROVED_EMAIL_DOMAINS`
+- [ ] Deploy new Keycloak instance (or reuse shared)
+- [ ] Add real functionality to Dashboard, Workbench, Settings
+- [ ] Update this README for your project

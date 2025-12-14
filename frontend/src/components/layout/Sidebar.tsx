@@ -210,11 +210,16 @@ function SidebarUser({ isCollapsed }: { isCollapsed: boolean }) {
 }
 
 export function Sidebar() {
-  const [isCollapsed, setIsCollapsed] = useState(false)
+  const { isCollapsed, setIsCollapsed } = useSidebar()
   const { data: session } = useSession()
 
-  // Check if user is admin
+  // Check if user is admin - log for debugging
   const isAdmin = session?.roles?.includes('admin')
+  
+  // Debug: Log session roles to console
+  if (typeof window !== 'undefined' && session) {
+    console.log('[Sidebar] Session roles:', session.roles, 'isAdmin:', isAdmin)
+  }
 
   // Filter navigation items based on user role
   const filteredNavItems = navItems
