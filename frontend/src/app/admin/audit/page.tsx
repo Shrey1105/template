@@ -34,8 +34,10 @@ import {
 interface AuditLog {
   id: number
   timestamp: string
+  actor_id: string | null
   actor_email: string | null
   actor_ip: string | null
+  actor_user_agent: string | null
   action: string
   category: string
   severity: string
@@ -43,11 +45,16 @@ interface AuditLog {
   resource_id: string | null
   resource_name: string | null
   description: string
+  extra_data: Record<string, unknown> | null
   success: string
   error_message: string | null
   endpoint: string | null
+  request_id: string | null
+  session_id: string | null
   // Middleware-specific fields
   http_method: string | null
+  request_body: string | null
+  query_params: string | null
   response_status: number | null
   response_time_ms: number | null
   is_middleware: boolean
@@ -105,6 +112,9 @@ export default function AuditLogsPage() {
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [httpMethodFilter, setHttpMethodFilter] = useState<string>('')
   const [sourceFilter, setSourceFilter] = useState<string>('') // 'middleware', 'custom', or ''
+  
+  // Expanded detail view
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null)
 
   const isAdmin = session?.roles?.includes('admin')
 
@@ -413,7 +423,8 @@ export default function AuditLogsPage() {
                     key={log.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className='hover:bg-gray-50'
+                    onClick={() => setSelectedLog(log)}
+                    className='cursor-pointer hover:bg-gray-50 transition-colors'
                   >
                     <td className='whitespace-nowrap px-3 py-3 text-xs text-gray-500'>
                       {formatTimestamp(log.timestamp)}
@@ -528,6 +539,236 @@ export default function AuditLogsPage() {
           </div>
         )}
       </div>
+
+      {/* Detail Slide-over Panel */}
+      {selectedLog && (
+        <div className='fixed inset-0 z-[10000] overflow-hidden'>
+          {/* Backdrop */}
+          <div 
+            className='absolute inset-0 bg-black/40 transition-opacity'
+            onClick={() => setSelectedLog(null)}
+          />
+          
+          {/* Panel */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            className='absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-2xl'
+          >
+            {/* Header */}
+            <div className='flex items-center justify-between border-b border-gray-200 px-6 py-4'>
+              <div>
+                <h2 className='text-lg font-semibold text-brand-navy'>Audit Log Details</h2>
+                <p className='text-sm text-gray-500'>ID: {selectedLog.id}</p>
+              </div>
+              <Button variant='ghost' size='sm' onClick={() => setSelectedLog(null)}>
+                <Icons.close className='h-5 w-5' />
+              </Button>
+            </div>
+            
+            {/* Content */}
+            <div className='h-[calc(100vh-80px)] overflow-y-auto p-6'>
+              <div className='space-y-6'>
+                {/* Summary */}
+                <div className='flex flex-wrap items-center gap-2'>
+                  {selectedLog.http_method && (
+                    <span className={`rounded px-2 py-1 text-sm font-medium ${methodColors[selectedLog.http_method] || 'bg-gray-100'}`}>
+                      {selectedLog.http_method}
+                    </span>
+                  )}
+                  <span className={`rounded-full px-2 py-1 text-xs font-medium ${categoryColors[selectedLog.category] || 'bg-gray-100'}`}>
+                    {selectedLog.category.replace(/_/g, ' ')}
+                  </span>
+                  {selectedLog.response_status && (
+                    <span className={`rounded px-2 py-1 text-sm font-medium ${
+                      selectedLog.response_status >= 500 ? 'bg-red-100 text-red-700' :
+                      selectedLog.response_status >= 400 ? 'bg-amber-100 text-amber-700' :
+                      'bg-green-100 text-green-700'
+                    }`}>
+                      {selectedLog.response_status}
+                    </span>
+                  )}
+                  <span className={`rounded px-1.5 py-0.5 text-xs ${
+                    selectedLog.is_middleware ? 'bg-orange-50 text-orange-600' : 'bg-indigo-50 text-indigo-600'
+                  }`}>
+                    {selectedLog.is_middleware ? 'Auto' : 'Custom'}
+                  </span>
+                </div>
+
+                {/* Actor Information */}
+                <div className='rounded-lg border border-gray-200 p-4'>
+                  <h3 className='mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700'>
+                    <Icons.user className='h-4 w-4' />
+                    Actor Information
+                  </h3>
+                  <dl className='grid grid-cols-2 gap-3 text-sm'>
+                    <div>
+                      <dt className='text-gray-500'>Email</dt>
+                      <dd className='font-medium text-gray-900'>{selectedLog.actor_email || 'Anonymous'}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>User ID</dt>
+                      <dd className='font-mono text-xs text-gray-900'>{selectedLog.actor_id || '-'}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>IP Address</dt>
+                      <dd className='font-mono text-gray-900'>{selectedLog.actor_ip || '-'}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>Session ID</dt>
+                      <dd className='font-mono text-xs text-gray-900 truncate' title={selectedLog.session_id || ''}>
+                        {selectedLog.session_id || '-'}
+                      </dd>
+                    </div>
+                    {selectedLog.actor_user_agent && (
+                      <div className='col-span-2'>
+                        <dt className='text-gray-500'>User Agent</dt>
+                        <dd className='text-xs text-gray-700 break-all'>{selectedLog.actor_user_agent}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+
+                {/* Request Details */}
+                <div className='rounded-lg border border-gray-200 p-4'>
+                  <h3 className='mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700'>
+                    <Icons.fileText className='h-4 w-4' />
+                    Request Details
+                  </h3>
+                  <dl className='space-y-3 text-sm'>
+                    <div>
+                      <dt className='text-gray-500'>Timestamp</dt>
+                      <dd className='font-medium text-gray-900'>{formatTimestamp(selectedLog.timestamp)}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>Action</dt>
+                      <dd className='font-mono text-sm text-gray-900'>{selectedLog.action}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>Endpoint</dt>
+                      <dd className='font-mono text-sm text-gray-900'>{selectedLog.endpoint || '-'}</dd>
+                    </div>
+                    {selectedLog.query_params && (
+                      <div>
+                        <dt className='text-gray-500'>Query Parameters</dt>
+                        <dd className='font-mono text-xs bg-gray-50 p-2 rounded'>{selectedLog.query_params}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt className='text-gray-500'>Description</dt>
+                      <dd className='text-gray-900'>{selectedLog.description}</dd>
+                    </div>
+                    {selectedLog.request_body && (
+                      <div>
+                        <dt className='text-gray-500'>Request Body</dt>
+                        <dd className='font-mono text-xs bg-gray-50 p-2 rounded overflow-x-auto max-h-48 overflow-y-auto'>
+                          <pre className='whitespace-pre-wrap'>{selectedLog.request_body}</pre>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+
+                {/* Resource Details (if applicable) */}
+                {(selectedLog.resource_type || selectedLog.resource_id) && (
+                  <div className='rounded-lg border border-gray-200 p-4'>
+                    <h3 className='mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700'>
+                      <Icons.folder className='h-4 w-4' />
+                      Resource Details
+                    </h3>
+                    <dl className='grid grid-cols-3 gap-3 text-sm'>
+                      <div>
+                        <dt className='text-gray-500'>Type</dt>
+                        <dd className='font-medium text-gray-900'>{selectedLog.resource_type || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className='text-gray-500'>ID</dt>
+                        <dd className='font-mono text-xs text-gray-900'>{selectedLog.resource_id || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className='text-gray-500'>Name</dt>
+                        <dd className='text-gray-900'>{selectedLog.resource_name || '-'}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                )}
+
+                {/* Response Details */}
+                <div className='rounded-lg border border-gray-200 p-4'>
+                  <h3 className='mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700'>
+                    <Icons.check className='h-4 w-4' />
+                    Response Details
+                  </h3>
+                  <dl className='grid grid-cols-3 gap-3 text-sm'>
+                    <div>
+                      <dt className='text-gray-500'>Status</dt>
+                      <dd className={`font-medium ${selectedLog.success === 'true' ? 'text-green-600' : 'text-red-600'}`}>
+                        {selectedLog.success === 'true' ? 'Success' : 'Failed'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>Status Code</dt>
+                      <dd className='font-mono text-gray-900'>{selectedLog.response_status || '-'}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-500'>Response Time</dt>
+                      <dd className='font-medium text-gray-900'>
+                        {selectedLog.response_time_ms ? `${selectedLog.response_time_ms.toFixed(0)}ms` : '-'}
+                      </dd>
+                    </div>
+                    {selectedLog.error_message && (
+                      <div className='col-span-3'>
+                        <dt className='text-gray-500'>Error Message</dt>
+                        <dd className='text-red-600 bg-red-50 p-2 rounded text-sm'>{selectedLog.error_message}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+
+                {/* Extra Data (if any) */}
+                {selectedLog.extra_data && Object.keys(selectedLog.extra_data).length > 0 && (
+                  <div className='rounded-lg border border-gray-200 p-4'>
+                    <h3 className='mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700'>
+                      <Icons.activity className='h-4 w-4' />
+                      Additional Data
+                    </h3>
+                    <pre className='text-xs bg-gray-50 p-3 rounded overflow-x-auto'>
+                      {JSON.stringify(selectedLog.extra_data, null, 2)}
+                    </pre>
+                  </div>
+                )}
+
+                {/* Technical Details */}
+                <div className='rounded-lg border border-gray-100 bg-gray-50 p-4'>
+                  <h3 className='mb-3 text-xs font-semibold text-gray-500 uppercase tracking-wide'>
+                    Technical Details
+                  </h3>
+                  <dl className='grid grid-cols-2 gap-2 text-xs'>
+                    <div>
+                      <dt className='text-gray-400'>Log ID</dt>
+                      <dd className='font-mono text-gray-600'>{selectedLog.id}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-400'>Request ID</dt>
+                      <dd className='font-mono text-gray-600'>{selectedLog.request_id || '-'}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-400'>Severity</dt>
+                      <dd className='text-gray-600'>{selectedLog.severity}</dd>
+                    </div>
+                    <div>
+                      <dt className='text-gray-400'>Source</dt>
+                      <dd className='text-gray-600'>{selectedLog.is_middleware ? 'Middleware (Auto)' : 'Custom'}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   )
 }

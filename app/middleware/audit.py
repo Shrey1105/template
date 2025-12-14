@@ -170,14 +170,47 @@ class AuditMiddleware(BaseHTTPMiddleware):
         Extract user info from request.
         
         Tries to get user info from:
-        1. Request state (set by auth middleware)
-        2. Authorization header (decode JWT)
+        1. Request state (set by auth middleware - checked after response)
+        2. Authorization header (decode JWT directly)
         """
-        # Try request state first (set by verify_access or get_current_user)
+        # Try request state first (may be set by auth dependencies)
         if hasattr(request.state, "user"):
             user = request.state.user
             if isinstance(user, dict):
                 return user.get("sub"), user.get("email") or user.get("preferred_username")
+
+        # Decode JWT from Authorization header
+        auth_header = request.headers.get("authorization")
+        if auth_header and auth_header.lower().startswith("bearer "):
+            token = auth_header[7:]  # Remove "Bearer " prefix
+            try:
+                # Decode JWT without verification (we just need the claims)
+                # The actual verification is done by the auth middleware
+                import base64
+                
+                # JWT has 3 parts: header.payload.signature
+                parts = token.split(".")
+                if len(parts) >= 2:
+                    # Decode payload (add padding if needed)
+                    payload = parts[1]
+                    padding = 4 - len(payload) % 4
+                    if padding != 4:
+                        payload += "=" * padding
+                    
+                    decoded = base64.urlsafe_b64decode(payload)
+                    claims = json.loads(decoded)
+                    
+                    user_id = claims.get("sub")
+                    user_email = (
+                        claims.get("email") 
+                        or claims.get("preferred_username")
+                        or claims.get("username")
+                    )
+                    
+                    if user_id or user_email:
+                        return user_id, user_email
+            except Exception as e:
+                log.debug(f"[AUDIT] Failed to decode JWT: {e}")
 
         # For unauthenticated requests
         return None, None
