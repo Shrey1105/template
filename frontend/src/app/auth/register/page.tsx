@@ -185,7 +185,7 @@ export default function RegisterPage() {
               className='space-y-4'
             >
               <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center'>
-                <Icons.mail className='mx-auto mb-3 h-8 w-8 text-emerald-600' />
+                <Icons.check className='mx-auto mb-3 h-8 w-8 text-emerald-600' />
                 <p className='text-sm text-emerald-800'>{successMessage}</p>
               </div>
 

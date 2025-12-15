@@ -44,13 +44,13 @@ async def register_user(registration: UserRegistration):
 
         if result["requires_approval"]:
             message = (
-                "Registration successful! Please check your email to verify your account. "
-                "Your access is pending admin approval."
+                "Registration successful! Your account is pending admin approval. "
+                "You will be notified once your access is granted."
             )
         else:
             message = (
-                "Registration successful! Please check your email to verify your account. "
-                "Once verified, you'll have full access."
+                "Registration successful! You now have full access. "
+                "You can sign in with your credentials."
             )
 
         return UserRegistrationResponse(

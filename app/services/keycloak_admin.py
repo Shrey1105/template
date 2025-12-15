@@ -184,9 +184,9 @@ class KeycloakAdminService:
         # Assign the appropriate role
         await self.assign_role(user_id, role_to_assign)
 
-        # Send verification email if not pre-verified
-        if not email_verified:
-            await self.send_verify_email(user_id)
+        # Note: Email verification is disabled (no SMTP configured)
+        # Users are created with emailVerified=False but don't receive verification emails
+        # Admins can manually verify users if needed
 
         return {
             "user_id": user_id,
