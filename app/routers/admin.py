@@ -747,10 +747,14 @@ async def get_user_roles(
     Requires 'admin' role.
     """
     try:
-        user_data = await keycloak_admin.get_user(user_id)
+        # Verify user exists first
+        user_data = await keycloak_admin.get_user_by_id(user_id)
         if not user_data:
             raise HTTPException(status_code=404, detail="User not found")
-        return user_data.get("roles", [])
+        
+        # Get the actual roles from Keycloak
+        roles = await keycloak_admin.get_user_roles(user_id)
+        return [r["name"] for r in roles]
     except HTTPException:
         raise
     except Exception as e:
@@ -775,7 +779,7 @@ async def assign_role_to_user(
     """
     try:
         # Verify user exists
-        user_data = await keycloak_admin.get_user(user_id)
+        user_data = await keycloak_admin.get_user_by_id(user_id)
         if not user_data:
             raise HTTPException(status_code=404, detail="User not found")
 
@@ -791,7 +795,7 @@ async def assign_role_to_user(
             action="user.assign_role",
             actor=user,
             target_user_id=user_id,
-            details={"role": role_data.role_name},
+            metadata={"role": role_data.role_name},
             request=request,
         )
 
@@ -834,7 +838,7 @@ async def remove_role_from_user(
     """
     try:
         # Verify user exists
-        user_data = await keycloak_admin.get_user(user_id)
+        user_data = await keycloak_admin.get_user_by_id(user_id)
         if not user_data:
             raise HTTPException(status_code=404, detail="User not found")
 
@@ -850,7 +854,7 @@ async def remove_role_from_user(
             action="user.remove_role",
             actor=user,
             target_user_id=user_id,
-            details={"role": role_name},
+            metadata={"role": role_name},
             request=request,
         )
 
