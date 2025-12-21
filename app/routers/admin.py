@@ -37,6 +37,8 @@ from ..schemas import (
     UserApprovalResponse,
     UserRegistrationResponse,
     UserResponse,
+    UserRoleAssignRequest,
+    UserRoleResponse,
 )
 from ..security import get_current_user
 from ..services.audit import audit
@@ -723,6 +725,154 @@ async def remove_user_admin(
             request=request,
         )
         log.error(f"Failed to remove admin from user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# =============================================================================
+# USER ROLE ASSIGNMENT
+# =============================================================================
+
+
+@router.get(
+    "/users/{user_id}/roles",
+    response_model=list[str],
+    tags=["Admin User Roles"],
+)
+async def get_user_roles(
+    user_id: str,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Get all roles assigned to a user.
+    Requires 'admin' role.
+    """
+    try:
+        user_data = await keycloak_admin.get_user(user_id)
+        if not user_data:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user_data.get("roles", [])
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Failed to get roles for user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post(
+    "/users/{user_id}/roles",
+    response_model=UserRoleResponse,
+    tags=["Admin User Roles"],
+)
+async def assign_role_to_user(
+    user_id: str,
+    role_data: UserRoleAssignRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Assign a role to a user.
+    Requires 'admin' role.
+    """
+    try:
+        # Verify user exists
+        user_data = await keycloak_admin.get_user(user_id)
+        if not user_data:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        # Verify role exists
+        role = await keycloak_admin.get_role_by_name(role_data.role_name)
+        if not role:
+            raise HTTPException(status_code=404, detail=f"Role '{role_data.role_name}' not found")
+
+        # Assign the role
+        await keycloak_admin.assign_role(user_id, role_data.role_name)
+
+        await audit.log_user_action(
+            action="user.assign_role",
+            actor=user,
+            target_user_id=user_id,
+            details={"role": role_data.role_name},
+            request=request,
+        )
+
+        return UserRoleResponse(
+            success=True,
+            user_id=user_id,
+            role_name=role_data.role_name,
+            action="assigned",
+            message=f"Role '{role_data.role_name}' assigned to user successfully.",
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        await audit.log_user_action(
+            action="user.assign_role",
+            actor=user,
+            target_user_id=user_id,
+            success=False,
+            error_message=str(e),
+            request=request,
+        )
+        log.error(f"Failed to assign role to user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete(
+    "/users/{user_id}/roles/{role_name}",
+    response_model=UserRoleResponse,
+    tags=["Admin User Roles"],
+)
+async def remove_role_from_user(
+    user_id: str,
+    role_name: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Remove a role from a user.
+    Requires 'admin' role.
+    """
+    try:
+        # Verify user exists
+        user_data = await keycloak_admin.get_user(user_id)
+        if not user_data:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        # Verify role exists
+        role = await keycloak_admin.get_role_by_name(role_name)
+        if not role:
+            raise HTTPException(status_code=404, detail=f"Role '{role_name}' not found")
+
+        # Remove the role
+        await keycloak_admin.remove_role(user_id, role_name)
+
+        await audit.log_user_action(
+            action="user.remove_role",
+            actor=user,
+            target_user_id=user_id,
+            details={"role": role_name},
+            request=request,
+        )
+
+        return UserRoleResponse(
+            success=True,
+            user_id=user_id,
+            role_name=role_name,
+            action="removed",
+            message=f"Role '{role_name}' removed from user successfully.",
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        await audit.log_user_action(
+            action="user.remove_role",
+            actor=user,
+            target_user_id=user_id,
+            success=False,
+            error_message=str(e),
+            request=request,
+        )
+        log.error(f"Failed to remove role from user {user_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

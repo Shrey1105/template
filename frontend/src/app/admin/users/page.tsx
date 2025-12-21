@@ -57,6 +57,15 @@ interface User {
   status: 'pending' | 'approved' | 'admin' | 'revoked' | 'needs-role' | 'unknown'
 }
 
+interface Role {
+  id: string
+  name: string
+  description: string | null
+  composite: boolean
+  clientRole: boolean
+  userCount: number
+}
+
 type FilterStatus = 'all' | 'pending' | 'approved' | 'admin' | 'revoked'
 
 // Dropdown menu component using Radix UI
@@ -105,6 +114,11 @@ function ActionDropdown({
   // Force logout (terminate all sessions)
   if (user.enabled && !isSelf) {
     actions.push({ key: 'logout', label: 'Force Logout', icon: Icons.logout, color: 'text-amber-600' })
+  }
+
+  // Manage roles (available for all active users except self)
+  if (user.enabled && !isSelf) {
+    actions.push({ key: 'manage-roles', label: 'Manage Roles', icon: Icons.shield, color: 'text-indigo-600' })
   }
 
   // Always available (except for self)
@@ -164,17 +178,19 @@ function CreateUserModal({
   isOpen,
   onClose,
   onCreated,
+  availableRoles,
 }: {
   isOpen: boolean
   onClose: () => void
   onCreated: () => void
+  availableRoles: Role[]
 }) {
   const [formData, setFormData] = useState({
     email: '',
     firstName: '',
     lastName: '',
     password: '',
-    role: 'user' as 'user' | 'admin' | 'pending',
+    role: 'user',
     temporaryPassword: true,
   })
   const [isLoading, setIsLoading] = useState(false)
@@ -372,15 +388,25 @@ function CreateUserModal({
             <Label>Initial Role</Label>
             <Select
               value={formData.role}
-              onValueChange={(value) => setFormData({ ...formData, role: value as 'user' | 'admin' | 'pending' })}
+              onValueChange={(value) => setFormData({ ...formData, role: value })}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {/* Core system roles first */}
                 <SelectItem value='user'>User (Approved)</SelectItem>
                 <SelectItem value='admin'>Admin</SelectItem>
                 <SelectItem value='pending'>Pending Approval</SelectItem>
+                {/* Custom roles */}
+                {availableRoles
+                  .filter((r) => !['user', 'admin', 'pending'].includes(r.name))
+                  .map((role) => (
+                    <SelectItem key={role.name} value={role.name}>
+                      {role.name}
+                      {role.description && ` - ${role.description}`}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
@@ -601,6 +627,14 @@ export default function AdminUsersPage() {
   const [passwordResetLoading, setPasswordResetLoading] = useState(false)
   const [passwordResetError, setPasswordResetError] = useState<string | null>(null)
 
+  // Role management dialog state
+  const [roleManageDialogOpen, setRoleManageDialogOpen] = useState(false)
+  const [roleManageUser, setRoleManageUser] = useState<User | null>(null)
+  const [availableRoles, setAvailableRoles] = useState<Role[]>([])
+  const [selectedRoleToAdd, setSelectedRoleToAdd] = useState<string>('')
+  const [roleManageLoading, setRoleManageLoading] = useState(false)
+  const [roleManageError, setRoleManageError] = useState<string | null>(null)
+
   const isAdmin = session?.roles?.includes('admin')
   // Get user ID from session
   const currentUserId = session?.sub
@@ -619,6 +653,7 @@ export default function AdminUsersPage() {
     }
 
     fetchUsers()
+    fetchRoles()
   }, [sessionStatus, isAdmin, router])
 
   useEffect(() => {
@@ -651,6 +686,15 @@ export default function AdminUsersPage() {
       setError(err instanceof Error ? err.message : 'Failed to load users')
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const fetchRoles = async () => {
+    try {
+      const data = await apiClient.get<Role[]>('/api/admin/roles')
+      setAvailableRoles(data)
+    } catch (err) {
+      console.error('Failed to fetch roles:', err)
     }
   }
 
@@ -698,6 +742,15 @@ export default function AdminUsersPage() {
           if (!window.confirm('Are you sure you want to force logout this user from all sessions?')) return
           await apiClient.post(`/api/admin/users/${userId}/logout`, {})
           break
+        case 'manage-roles':
+          // Open role management dialog
+          const roleUser = users.find(u => u.id === userId)
+          if (roleUser) {
+            setRoleManageUser(roleUser)
+            setRoleManageDialogOpen(true)
+            setRoleManageError(null)
+          }
+          return // Don't refresh users list yet
       }
       await fetchUsers()
     } catch (err) {
@@ -776,6 +829,47 @@ export default function AdminUsersPage() {
     // Shuffle the password
     password = password.split('').sort(() => Math.random() - 0.5).join('')
     setPasswordResetForm(prev => ({ ...prev, password }))
+  }
+
+  const handleAssignRole = async (roleName: string) => {
+    if (!roleManageUser) return
+    
+    setRoleManageLoading(true)
+    setRoleManageError(null)
+
+    try {
+      await apiClient.post(`/api/admin/users/${roleManageUser.id}/roles`, {
+        role_name: roleName,
+      })
+      // Update the local user state
+      const updatedUser = { ...roleManageUser, roles: [...roleManageUser.roles, roleName] }
+      setRoleManageUser(updatedUser)
+      setSelectedRoleToAdd('')
+      await fetchUsers()
+    } catch (err) {
+      setRoleManageError(err instanceof Error ? err.message : 'Failed to assign role')
+    } finally {
+      setRoleManageLoading(false)
+    }
+  }
+
+  const handleRemoveRole = async (roleName: string) => {
+    if (!roleManageUser) return
+    
+    setRoleManageLoading(true)
+    setRoleManageError(null)
+
+    try {
+      await apiClient.delete(`/api/admin/users/${roleManageUser.id}/roles/${roleName}`)
+      // Update the local user state
+      const updatedUser = { ...roleManageUser, roles: roleManageUser.roles.filter(r => r !== roleName) }
+      setRoleManageUser(updatedUser)
+      await fetchUsers()
+    } catch (err) {
+      setRoleManageError(err instanceof Error ? err.message : 'Failed to remove role')
+    } finally {
+      setRoleManageLoading(false)
+    }
   }
 
   const getStatusBadge = (status: User['status']) => {
@@ -1115,6 +1209,7 @@ export default function AdminUsersPage() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onCreated={fetchUsers}
+        availableRoles={availableRoles}
       />
 
       {/* Domain Action Dialog */}
@@ -1222,6 +1317,124 @@ export default function AdminUsersPage() {
               ) : (
                 'Reset Password'
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Role Management Dialog */}
+      <Dialog 
+        open={roleManageDialogOpen} 
+        onOpenChange={(open) => {
+          if (!open) {
+            setRoleManageDialogOpen(false)
+            setRoleManageUser(null)
+            setSelectedRoleToAdd('')
+            setRoleManageError(null)
+          }
+        }}
+      >
+        <DialogContent className='sm:max-w-lg'>
+          <DialogHeader>
+            <DialogTitle className='flex items-center gap-2'>
+              <Icons.shield className='h-5 w-5 text-indigo-600' />
+              Manage Roles
+            </DialogTitle>
+            <DialogDescription>
+              Manage roles for <strong>{roleManageUser?.email}</strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='space-y-4 py-4'>
+            {roleManageError && (
+              <div className='rounded-md bg-red-50 p-3 text-sm text-red-600'>
+                {roleManageError}
+              </div>
+            )}
+
+            {/* Current Roles */}
+            <div className='space-y-2'>
+              <Label className='text-sm font-medium'>Current Roles</Label>
+              {roleManageUser?.roles && roleManageUser.roles.length > 0 ? (
+                <div className='flex flex-wrap gap-2'>
+                  {roleManageUser.roles.map((role) => (
+                    <span
+                      key={role}
+                      className='inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-sm font-medium text-indigo-700'
+                    >
+                      {role}
+                      <button
+                        onClick={() => handleRemoveRole(role)}
+                        disabled={roleManageLoading}
+                        className='ml-1 rounded-full p-0.5 hover:bg-indigo-200 disabled:opacity-50'
+                        title={`Remove ${role} role`}
+                      >
+                        <Icons.close className='h-3 w-3' />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className='text-sm text-gray-500'>No roles assigned</p>
+              )}
+            </div>
+
+            {/* Add Role */}
+            <div className='space-y-2'>
+              <Label className='text-sm font-medium'>Add Role</Label>
+              <div className='flex gap-2'>
+                <Select
+                  value={selectedRoleToAdd}
+                  onValueChange={setSelectedRoleToAdd}
+                >
+                  <SelectTrigger className='flex-1'>
+                    <SelectValue placeholder='Select a role to add...' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableRoles
+                      .filter((r) => !roleManageUser?.roles.includes(r.name))
+                      .map((role) => (
+                        <SelectItem key={role.name} value={role.name}>
+                          <div className='flex items-center gap-2'>
+                            <span>{role.name}</span>
+                            {role.description && (
+                              <span className='text-xs text-gray-400'>- {role.description}</span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  onClick={() => selectedRoleToAdd && handleAssignRole(selectedRoleToAdd)}
+                  disabled={!selectedRoleToAdd || roleManageLoading}
+                >
+                  {roleManageLoading ? (
+                    <Icons.loader className='h-4 w-4 animate-spin' />
+                  ) : (
+                    <Icons.plus className='h-4 w-4' />
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            {/* Available Roles Info */}
+            <div className='rounded-md bg-gray-50 p-3 text-xs text-gray-600'>
+              <p className='font-medium mb-1'>System Roles:</p>
+              <ul className='list-disc list-inside space-y-0.5'>
+                <li><strong>admin</strong> - Full administrative access</li>
+                <li><strong>user</strong> - Standard approved user access</li>
+                <li><strong>pending</strong> - Awaiting admin approval</li>
+              </ul>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant='outline'
+              onClick={() => setRoleManageDialogOpen(false)}
+            >
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>

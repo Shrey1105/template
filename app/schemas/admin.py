@@ -111,6 +111,27 @@ class RoleActionResponse(BaseModel):
 
 
 # =============================================================================
+# USER ROLE ASSIGNMENT SCHEMAS
+# =============================================================================
+
+
+class UserRoleAssignRequest(BaseModel):
+    """Request model for assigning a role to a user."""
+
+    role_name: str = Field(..., min_length=1, max_length=100)
+
+
+class UserRoleResponse(BaseModel):
+    """Response for user role assignment actions."""
+
+    success: bool
+    user_id: str
+    role_name: str
+    action: str
+    message: str
+
+
+# =============================================================================
 # PASSWORD RESET SCHEMAS
 # =============================================================================
 

@@ -24,6 +24,8 @@ from .admin import (
     SessionStatsResponse,
     UserApprovalResponse,
     UserResponse,
+    UserRoleAssignRequest,
+    UserRoleResponse,
 )
 from .audit import AuditLogListResponse, AuditLogResponse, AuditStatsResponse
 from .auth import PendingStatusResponse, UserRegistration, UserRegistrationResponse
@@ -50,6 +52,9 @@ __all__ = [
     "RoleCreateRequest",
     "RoleUpdateRequest",
     "RoleActionResponse",
+    # User role assignment schemas
+    "UserRoleAssignRequest",
+    "UserRoleResponse",
     # Password reset schemas
     "PasswordResetRequest",
     "PasswordResetResponse",
