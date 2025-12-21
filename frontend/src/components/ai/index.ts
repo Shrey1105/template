@@ -1,0 +1,30 @@
+/**
+ * AI Components - Export all AI-related components
+ */
+
+// Main AI Manager
+export { AIManager } from './AIManager'
+export { ChatMessage } from './ChatMessage'
+export { ChatInput } from './ChatInput'
+export { CapabilityBubbles } from './CapabilityBubbles'
+export { TeachAI } from './TeachAI'
+
+// Policy Components
+export { PolicyEditor } from './policies/PolicyEditor'
+export { NaturalLanguageTab } from './policies/NaturalLanguageTab'
+export { StructuredRulesTab } from './policies/StructuredRulesTab'
+export { PermissionMatrixTab } from './policies/PermissionMatrixTab'
+export { RuleBuilderModal } from './policies/RuleBuilderModal'
+export type { RuleFormData, RuleAnalysis, RuleConflict, RuleOverride } from './policies/RuleBuilderModal'
+
+// Insight Components
+export { InsightCard } from './insights/InsightCard'
+export { PatternCluster } from './insights/PatternCluster'
+export { ActionCard } from './insights/ActionCard'
+
+// Types and utilities
+export type { Insight, InsightSeverity, InsightType } from './insights/InsightCard'
+export { getSeverityConfig } from './insights/InsightCard'
+export type { Pattern } from './insights/PatternCluster'
+export type { ActionItem } from './insights/ActionCard'
+

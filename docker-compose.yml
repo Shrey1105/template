@@ -39,6 +39,9 @@ services:
       - STORAGE_BACKEND=local
       - LOCAL_STORAGE_PATH=/app/document_storage
       - BASE_PATH=${BASE_PATH:-}
+      # AI Configuration
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-gemini-2.0-flash}
     env_file:
       - .env
     depends_on:

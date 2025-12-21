@@ -96,6 +96,21 @@ export const apiClient = {
   },
 
   /**
+   * Perform a PATCH request.
+   */
+  patch: <T = unknown>(endpoint: string, data?: unknown, options?: RequestInit): Promise<T> => {
+    return apiClientFetch<T>(endpoint, {
+      ...options,
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: data ? JSON.stringify(data) : undefined,
+    })
+  },
+
+  /**
    * Perform a DELETE request.
    */
   delete: <T = unknown>(endpoint: string, options?: RequestInit): Promise<T> => {

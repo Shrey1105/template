@@ -37,6 +37,7 @@ from .core.storage import GCSStorage, LocalStorage, StorageBackend
 from .middleware import AuditMiddleware
 from .routers import (
     admin_router,
+    ai_router,
     audit_router,
     auth_router,
     examples_router,
@@ -148,6 +149,9 @@ api_router.include_router(audit_router)
 
 # Item CRUD operations
 api_router.include_router(items_router)
+
+# AI features (chat, policies, insights)
+api_router.include_router(ai_router)
 
 # Authorization pattern examples
 api_router.include_router(examples_router)

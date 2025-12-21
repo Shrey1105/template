@@ -15,6 +15,9 @@ openpyxl  # Excel export for audit logs
 # Cloud Storage
 google-cloud-storage
 
+# AI / Gemini Integration
+google-genai
+
 # --- Development & Code Quality Tools ---
 black
 isort

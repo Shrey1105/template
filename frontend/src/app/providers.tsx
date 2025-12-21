@@ -3,6 +3,8 @@
 import { SessionProvider } from 'next-auth/react'
 import { ToastProvider } from '@/components/ui/toast'
 import { CommandPalette } from '@/components/CommandPalette'
+import { AIProvider } from '@/context/AIContext'
+import { AIManager } from '@/components/ai/AIManager'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -14,9 +16,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       // Also refetch when user returns to the tab
       refetchOnWindowFocus={true}
     >
+      <AIProvider>
       {children}
       <ToastProvider />
       <CommandPalette />
+        <AIManager />
+      </AIProvider>
     </SessionProvider>
   )
 }

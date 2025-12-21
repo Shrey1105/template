@@ -38,6 +38,18 @@ const navigationItems = [
     href: '/workbench',
   },
   {
+    id: 'ai-policies',
+    label: 'Go to AI Policies',
+    icon: Icons.brain,
+    href: '/ai/policies',
+  },
+  {
+    id: 'ai-insights',
+    label: 'Go to AI Insights',
+    icon: Icons.lightbulb,
+    href: '/ai/insights',
+  },
+  {
     id: 'settings',
     label: 'Go to Settings',
     icon: Icons.settings,

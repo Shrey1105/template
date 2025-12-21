@@ -66,6 +66,13 @@ const navItems: NavSection[] = [
     ],
   },
   {
+    title: 'AI Intelligence',
+    items: [
+      { href: '/ai/policies', label: 'AI Policies', icon: Icons.brain },
+      { href: '/ai/insights', label: 'AI Insights', icon: Icons.lightbulb },
+    ],
+  },
+  {
     title: 'Administration',
     items: [
       { href: '/admin/users', label: 'User Management', icon: Icons.users, adminOnly: true },

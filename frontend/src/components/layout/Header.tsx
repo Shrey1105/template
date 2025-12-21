@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 import { Icons } from '@/components/ui/icons'
 import { NotificationCenter } from '@/components/NotificationCenter'
+import { useAI } from '@/context/AIContext'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 // Breadcrumb helper
 function getBreadcrumbs(pathname: string): { label: string; href: string }[] {
@@ -73,6 +80,68 @@ function SearchInput({
         <Icons.command className='h-3 w-3' />K
       </kbd>
     </button>
+  )
+}
+
+// AI Manager trigger button - styled as a prominent tag/badge
+function AIManagerTrigger() {
+  const { openManager, hasPendingSuggestions, isManagerOpen } = useAI()
+
+  return (
+    <TooltipProvider>
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>
+          <button
+            onClick={openManager}
+            className={cn(
+              'relative flex items-center gap-2 px-3 py-1.5',
+              'rounded-full',
+              'text-sm font-medium',
+              'transition-all duration-200',
+              // Default styling - gradient background
+              'bg-gradient-to-r from-brand-navy to-brand-purple',
+              'text-white',
+              'shadow-md shadow-brand-navy/20',
+              // Hover effects
+              'hover:shadow-lg hover:shadow-brand-purple/30',
+              'hover:scale-[1.02]',
+              // Active state
+              isManagerOpen && 'ring-2 ring-brand-cornflower ring-offset-2',
+              // Focus
+              'focus:outline-none focus:ring-2 focus:ring-brand-cornflower focus:ring-offset-2'
+            )}
+            aria-label='Open AI Manager'
+          >
+            <Icons.sparkles
+              className='h-4 w-4 text-white'
+              strokeWidth={1.5}
+            />
+            <span className='hidden sm:inline'>AI Manager</span>
+            <kbd className={cn(
+              'hidden sm:inline-flex items-center gap-0.5',
+              'px-1.5 py-0.5 rounded',
+              'bg-white/20 text-white/90',
+              'text-[10px] font-medium'
+            )}>
+              <Icons.command className='h-2.5 w-2.5' />J
+            </kbd>
+            {hasPendingSuggestions && (
+              <span
+                className={cn(
+                  'absolute -right-1 -top-1',
+                  'h-3 w-3 rounded-full',
+                  'bg-brand-cornflower border-2 border-white',
+                  'animate-pulse'
+                )}
+              />
+            )}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side='bottom' className='sm:hidden'>
+          <span>AI Manager</span>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
 
@@ -266,6 +335,9 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         >
           <Icons.search className='h-5 w-5' strokeWidth={1.5} />
         </Button>
+
+        {/* AI Manager */}
+        <AIManagerTrigger />
 
         {/* Notifications */}
         <NotificationCenter />
