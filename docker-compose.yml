@@ -38,6 +38,7 @@ services:
       - APP_ENV=development
       - STORAGE_BACKEND=local
       - LOCAL_STORAGE_PATH=/app/document_storage
+      - BASE_PATH=${BASE_PATH:-}
     env_file:
       - .env
     depends_on:
@@ -62,7 +63,7 @@ services:
         - NEXTAUTH_URL=${NEXTAUTH_URL}
         - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
         - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-        - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH}
+        - NEXT_PUBLIC_BASE_PATH=${BASE_PATH:-}
         - SUPERVITY_AUTH_DEBUG=${SUPERVITY_AUTH_DEBUG}
     ports:
       - "3001:3000"

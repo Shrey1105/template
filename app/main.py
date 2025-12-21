@@ -48,6 +48,20 @@ from .security import get_current_user, verify_access
 log = logging.getLogger(__name__)
 
 # =============================================================================
+# BASE PATH CONFIGURATION
+# =============================================================================
+
+# Get BASE_PATH from environment (e.g., "/app1" or empty string)
+# This allows the API to be mounted at a subpath
+BASE_PATH = os.getenv("BASE_PATH", "")
+if BASE_PATH and not BASE_PATH.startswith("/"):
+    BASE_PATH = f"/{BASE_PATH}"
+if BASE_PATH == "/":
+    BASE_PATH = ""
+
+log.info(f"API Base Path: '{BASE_PATH}' (empty means root)")
+
+# =============================================================================
 # APPLICATION SETUP
 # =============================================================================
 
@@ -55,9 +69,9 @@ app = FastAPI(
     title="Supervity Template API",
     description="Full-stack template with FastAPI, Next.js, PostgreSQL, and Keycloak",
     version="2.0.0",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url=f"{BASE_PATH}/api/docs",
+    redoc_url=f"{BASE_PATH}/api/redoc",
+    openapi_url=f"{BASE_PATH}/api/openapi.json",
 )
 
 # =============================================================================
@@ -91,8 +105,9 @@ app.add_middleware(AuditMiddleware)
 # =============================================================================
 
 # Create main API router with global authorization middleware
+# The prefix includes BASE_PATH so routes are at {BASE_PATH}/api/...
 api_router = APIRouter(
-    prefix="/api",
+    prefix=f"{BASE_PATH}/api",
     dependencies=[Depends(verify_access)],
 )
 
@@ -219,6 +234,22 @@ async def root():
     return {
         "name": "Supervity Template API",
         "version": "2.0.0",
-        "docs": "/api/docs",
-        "health": "/api/health",
+        "docs": f"{BASE_PATH}/api/docs",
+        "health": f"{BASE_PATH}/api/health",
+        "base_path": BASE_PATH or "/",
     }
+
+
+# Also mount root at BASE_PATH if configured
+if BASE_PATH:
+
+    @app.get(BASE_PATH)
+    async def base_path_root():
+        """Base path root endpoint - API information."""
+        return {
+            "name": "Supervity Template API",
+            "version": "2.0.0",
+            "docs": f"{BASE_PATH}/api/docs",
+            "health": f"{BASE_PATH}/api/health",
+            "base_path": BASE_PATH,
+        }

@@ -177,7 +177,7 @@ function SignInContent() {
               <p className='text-sm text-muted-foreground'>
                 Don&apos;t have an account?{' '}
                 <a
-                  href='/auth/register'
+                  href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/auth/register`}
                   className='font-medium text-brand-cornflower hover:text-brand-navy transition-colors'
                 >
                   Register here

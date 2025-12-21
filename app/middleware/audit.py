@@ -70,16 +70,16 @@ class AuditMiddleware(BaseHTTPMiddleware):
     - Performance tracking
     """
 
-    # Paths to exclude from audit logging
-    EXCLUDED_PATHS = [
-        r"^/health$",
-        r"^/ready$",
-        r"^/api/health$",
-        r"^/api/ready$",
-        r"^/_next/",
-        r"^/static/",
-        r"^/favicon",
-        r"^/api/admin/audit",  # Don't log audit requests (would be recursive)
+    # Paths to exclude from audit logging (BASE_PATH is prepended in __init__)
+    BASE_EXCLUDED_PATHS = [
+        r"/health$",
+        r"/ready$",
+        r"/api/health$",
+        r"/api/ready$",
+        r"/_next/",
+        r"/static/",
+        r"/favicon",
+        r"/api/admin/audit",  # Don't log audit requests (would be recursive)
     ]
 
     # Fields to mask in request/response bodies
@@ -104,6 +104,22 @@ class AuditMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp):
         super().__init__(app)
         self.enabled = os.getenv("AUDIT_MIDDLEWARE_ENABLED", "true").lower() != "false"
+        
+        # Get BASE_PATH and build excluded paths with it
+        base_path = os.getenv("BASE_PATH", "")
+        if base_path and not base_path.startswith("/"):
+            base_path = f"/{base_path}"
+        if base_path == "/":
+            base_path = ""
+        
+        # Build excluded paths with BASE_PATH prefix
+        self.EXCLUDED_PATHS = []
+        for path in self.BASE_EXCLUDED_PATHS:
+            # Add pattern with BASE_PATH prefix
+            if base_path:
+                self.EXCLUDED_PATHS.append(f"^{base_path}{path}")
+            # Also add pattern without BASE_PATH (for root access)
+            self.EXCLUDED_PATHS.append(f"^{path}")
         
         # Add custom excluded paths from environment
         custom_excludes = os.getenv("AUDIT_EXCLUDE_PATHS", "")

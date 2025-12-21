@@ -102,7 +102,8 @@ export default function RegisterPage() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'
-      const response = await fetch(`${apiUrl}/api/auth/register`, {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
+      const response = await fetch(`${apiUrl}${basePath}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -385,7 +386,7 @@ export default function RegisterPage() {
               <p className='text-center text-sm text-muted-foreground'>
                 Already have an account?{' '}
                 <a
-                  href='/auth/signin'
+                  href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/auth/signin`}
                   className='font-medium text-brand-cornflower hover:text-brand-navy transition-colors'
                 >
                   Sign in here

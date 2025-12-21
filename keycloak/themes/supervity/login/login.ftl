@@ -67,12 +67,16 @@
         <script>
             function redirectToRegister() {
                 // Get the redirect_uri from the current URL to determine the app's base URL
+                // The redirect_uri should already include the base path (e.g., https://example.com/app1/api/auth/callback/keycloak)
                 const urlParams = new URLSearchParams(window.location.search);
                 const redirectUri = urlParams.get('redirect_uri');
                 if (redirectUri) {
                     try {
                         const url = new URL(redirectUri);
-                        window.location.href = url.origin + '/auth/register';
+                        // Extract base path from redirect_uri by looking for /api/auth pattern
+                        const pathParts = url.pathname.split('/api/auth');
+                        const basePath = pathParts[0] || '';
+                        window.location.href = url.origin + basePath + '/auth/register';
                     } catch (e) {
                         // Fallback to localhost if parsing fails
                         window.location.href = 'http://localhost:3001/auth/register';
