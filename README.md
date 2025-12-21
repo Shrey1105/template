@@ -30,7 +30,7 @@ When starting a new project from this template, you need to understand what's **
 | **Settings** | `/settings` | Implement real settings functionality |
 | **Brand & Design** | `/brand` | **Remove from sidebar** (internal reference only) |
 
-### Required Customizations
+### Required Customizations (**ONLY FOR PRODUCTION**)
 
 ```bash
 # 1. Remove Brand page from sidebar (it's a design reference, not for end users)
@@ -38,7 +38,7 @@ When starting a new project from this template, you need to understand what's **
 # Remove this line from navItems:
 { href: '/brand', label: 'Brand & Design', icon: Icons.palette },
 
-# 2. Update Keycloak realm name and client
+# 2. Update Keycloak realm name and client (DO NOT DO THIS THIS WILL BE DONE DURING DEPLOYMENT)
 # Edit: keycloak/import/supervity-realm.json
 # Edit: .env files
 
