@@ -1,9 +1,27 @@
 # app/schemas/__init__.py
 from .admin import (
     AdminCreateUser,
+    AdminEventResponse,
     ApprovedDomainsRequest,
     ApprovedDomainsResponse,
     BulkActionResponse,
+    GroupActionResponse,
+    GroupCreateRequest,
+    GroupMemberRequest,
+    GroupResponse,
+    GroupRoleRequest,
+    GroupUpdateRequest,
+    LoginEventResponse,
+    LoginEventsSummaryResponse,
+    PasswordResetRequest,
+    PasswordResetResponse,
+    RoleActionResponse,
+    RoleCreateRequest,
+    RoleResponse,
+    RoleUpdateRequest,
+    SessionActionResponse,
+    SessionResponse,
+    SessionStatsResponse,
     UserApprovalResponse,
     UserResponse,
 )
@@ -27,6 +45,29 @@ __all__ = [
     "BulkActionResponse",
     "ApprovedDomainsRequest",
     "ApprovedDomainsResponse",
+    # Role schemas
+    "RoleResponse",
+    "RoleCreateRequest",
+    "RoleUpdateRequest",
+    "RoleActionResponse",
+    # Password reset schemas
+    "PasswordResetRequest",
+    "PasswordResetResponse",
+    # Group schemas
+    "GroupResponse",
+    "GroupCreateRequest",
+    "GroupUpdateRequest",
+    "GroupActionResponse",
+    "GroupMemberRequest",
+    "GroupRoleRequest",
+    # Session schemas
+    "SessionResponse",
+    "SessionStatsResponse",
+    "SessionActionResponse",
+    # Login events schemas
+    "LoginEventResponse",
+    "AdminEventResponse",
+    "LoginEventsSummaryResponse",
     # Audit schemas
     "AuditLogResponse",
     "AuditLogListResponse",

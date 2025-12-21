@@ -97,6 +97,16 @@ function ActionDropdown({
     actions.push({ key: 'restore', label: 'Restore Access', icon: Icons.checkCircle, color: 'text-emerald-600' })
   }
 
+  // Password reset (available for all active users except self)
+  if (user.enabled && !isSelf) {
+    actions.push({ key: 'reset-password', label: 'Reset Password', icon: Icons.key, color: 'text-blue-600' })
+  }
+
+  // Force logout (terminate all sessions)
+  if (user.enabled && !isSelf) {
+    actions.push({ key: 'logout', label: 'Force Logout', icon: Icons.logout, color: 'text-amber-600' })
+  }
+
   // Always available (except for self)
   actions.push({ key: 'delete', label: 'Delete User', icon: Icons.trash, color: 'text-red-600', disabled: isSelf, dangerous: true })
 
@@ -583,6 +593,13 @@ export default function AdminUsersPage() {
   // Modal states for bulk actions
   const [domainActionType, setDomainActionType] = useState<'delete' | 'revoke' | null>(null)
   const [showResetDialog, setShowResetDialog] = useState(false)
+  
+  // Password reset dialog state
+  const [passwordResetDialogOpen, setPasswordResetDialogOpen] = useState(false)
+  const [passwordResetUser, setPasswordResetUser] = useState<User | null>(null)
+  const [passwordResetForm, setPasswordResetForm] = useState({ password: '', temporary: true })
+  const [passwordResetLoading, setPasswordResetLoading] = useState(false)
+  const [passwordResetError, setPasswordResetError] = useState<string | null>(null)
 
   const isAdmin = session?.roles?.includes('admin')
   // Get user ID from session
@@ -669,6 +686,18 @@ export default function AdminUsersPage() {
           if (!window.confirm('⚠️ Are you sure you want to permanently delete this user? This cannot be undone.')) return
           await apiClient.delete(`/api/admin/users/${userId}`)
           break
+        case 'reset-password':
+          // Open password reset dialog
+          const targetUser = users.find(u => u.id === userId)
+          if (targetUser) {
+            setPasswordResetUser(targetUser)
+            setPasswordResetDialogOpen(true)
+          }
+          return // Don't refresh users list yet
+        case 'logout':
+          if (!window.confirm('Are you sure you want to force logout this user from all sessions?')) return
+          await apiClient.post(`/api/admin/users/${userId}/logout`, {})
+          break
       }
       await fetchUsers()
     } catch (err) {
@@ -708,6 +737,45 @@ export default function AdminUsersPage() {
     } finally {
       setBulkLoading(false)
     }
+  }
+
+  const handlePasswordReset = async () => {
+    if (!passwordResetUser || !passwordResetForm.password) return
+    
+    setPasswordResetLoading(true)
+    setPasswordResetError(null)
+
+    try {
+      await apiClient.post(`/api/admin/users/${passwordResetUser.id}/reset-password`, {
+        password: passwordResetForm.password,
+        temporary: passwordResetForm.temporary,
+      })
+      setPasswordResetDialogOpen(false)
+      setPasswordResetUser(null)
+      setPasswordResetForm({ password: '', temporary: true })
+      // Show success message or toast here if you have one
+    } catch (err) {
+      setPasswordResetError(err instanceof Error ? err.message : 'Failed to reset password')
+    } finally {
+      setPasswordResetLoading(false)
+    }
+  }
+
+  const generatePassword = () => {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*'
+    let password = ''
+    // Ensure at least one of each type
+    password += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 26)]
+    password += 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]
+    password += '0123456789'[Math.floor(Math.random() * 10)]
+    password += '!@#$%^&*'[Math.floor(Math.random() * 8)]
+    // Fill the rest
+    for (let i = 0; i < 12; i++) {
+      password += chars[Math.floor(Math.random() * chars.length)]
+    }
+    // Shuffle the password
+    password = password.split('').sort(() => Math.random() - 0.5).join('')
+    setPasswordResetForm(prev => ({ ...prev, password }))
   }
 
   const getStatusBadge = (status: User['status']) => {
@@ -1065,6 +1133,99 @@ export default function AdminUsersPage() {
         onConfirm={handleResetAll}
         isLoading={bulkLoading}
       />
+
+      {/* Password Reset Dialog */}
+      <Dialog 
+        open={passwordResetDialogOpen} 
+        onOpenChange={(open) => {
+          if (!open) {
+            setPasswordResetDialogOpen(false)
+            setPasswordResetUser(null)
+            setPasswordResetForm({ password: '', temporary: true })
+            setPasswordResetError(null)
+          }
+        }}
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle className='flex items-center gap-2'>
+              <Icons.key className='h-5 w-5 text-blue-600' />
+              Reset Password
+            </DialogTitle>
+            <DialogDescription>
+              Set a new password for <strong>{passwordResetUser?.email}</strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='space-y-4 py-4'>
+            {passwordResetError && (
+              <div className='rounded-md bg-red-50 p-3 text-sm text-red-600'>
+                {passwordResetError}
+              </div>
+            )}
+
+            <div className='space-y-2'>
+              <Label htmlFor='new-password'>New Password</Label>
+              <div className='flex gap-2'>
+                <Input
+                  id='new-password'
+                  type='text'
+                  placeholder='Enter new password'
+                  value={passwordResetForm.password}
+                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, password: e.target.value }))}
+                />
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={generatePassword}
+                  className='shrink-0'
+                >
+                  <Icons.zap className='h-4 w-4' />
+                </Button>
+              </div>
+              <p className='text-xs text-gray-500'>
+                Password must be at least 12 characters long.
+              </p>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <Checkbox
+                id='temporary-password'
+                checked={passwordResetForm.temporary}
+                onCheckedChange={(checked) => 
+                  setPasswordResetForm(prev => ({ ...prev, temporary: checked === true }))
+                }
+              />
+              <Label htmlFor='temporary-password' className='text-sm font-normal'>
+                Require password change on next login
+              </Label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant='outline'
+              onClick={() => setPasswordResetDialogOpen(false)}
+              disabled={passwordResetLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handlePasswordReset}
+              disabled={passwordResetLoading || passwordResetForm.password.length < 12}
+            >
+              {passwordResetLoading ? (
+                <>
+                  <Icons.loader className='mr-2 h-4 w-4 animate-spin' />
+                  Resetting...
+                </>
+              ) : (
+                'Reset Password'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

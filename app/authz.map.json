@@ -7,6 +7,22 @@
     "description": "User management - admin only",
     "ALL": ["admin"]
   },
+  "/api/admin/roles.*": {
+    "description": "Role management - admin only",
+    "ALL": ["admin"]
+  },
+  "/api/admin/groups.*": {
+    "description": "Group management - admin only",
+    "ALL": ["admin"]
+  },
+  "/api/admin/sessions.*": {
+    "description": "Session management - admin only",
+    "ALL": ["admin"]
+  },
+  "/api/admin/events.*": {
+    "description": "Security events - admin only",
+    "ALL": ["admin"]
+  },
   "/api/admin.*": { "ALL": ["admin"] },
   "/api/test": {
     "description": "Requires any authenticated user (not pending)",

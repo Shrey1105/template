@@ -62,6 +62,13 @@ import {
   Download,
   Upload,
   Circle,
+  Shield,
+  Key,
+  Lock,
+  Unlock,
+  Network,
+  MonitorSmartphone,
+  Globe,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -157,6 +164,17 @@ export const Icons = {
 
   // Shapes
   circle: Circle,
+
+  // Security
+  shield: Shield,
+  key: Key,
+  lock: Lock,
+  unlock: Unlock,
+
+  // Network & Sessions
+  network: Network,
+  device: MonitorSmartphone,
+  globe: Globe,
 
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {

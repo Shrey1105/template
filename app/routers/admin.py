@@ -13,9 +13,27 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ..core.database import get_db
 from ..schemas import (
     AdminCreateUser,
+    AdminEventResponse,
     ApprovedDomainsRequest,
     ApprovedDomainsResponse,
     BulkActionResponse,
+    GroupActionResponse,
+    GroupCreateRequest,
+    GroupMemberRequest,
+    GroupResponse,
+    GroupRoleRequest,
+    GroupUpdateRequest,
+    LoginEventResponse,
+    LoginEventsSummaryResponse,
+    PasswordResetRequest,
+    PasswordResetResponse,
+    RoleActionResponse,
+    RoleCreateRequest,
+    RoleResponse,
+    RoleUpdateRequest,
+    SessionActionResponse,
+    SessionResponse,
+    SessionStatsResponse,
     UserApprovalResponse,
     UserRegistrationResponse,
     UserResponse,
@@ -793,4 +811,895 @@ async def update_approved_domains(
         domains=clean_domains,
         message=f"Updated to {len(clean_domains)} approved domain(s).",
     )
+
+
+# =============================================================================
+# ROLE MANAGEMENT
+# =============================================================================
+
+
+@router.get("/roles", response_model=list[RoleResponse], tags=["Admin Roles"])
+async def list_all_roles(user: dict = Depends(get_current_user)):
+    """
+    List all realm roles with user counts.
+    Requires 'admin' role.
+    """
+    try:
+        roles = await keycloak_admin.get_roles_with_user_counts()
+        return [
+            RoleResponse(
+                id=r.get("id"),
+                name=r.get("name", ""),
+                description=r.get("description"),
+                composite=r.get("composite", False),
+                clientRole=r.get("clientRole", False),
+                containerId=r.get("containerId"),
+                userCount=r.get("userCount", 0),
+            )
+            for r in roles
+        ]
+    except Exception as e:
+        log.error(f"Failed to list roles: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/roles/{role_name}", response_model=RoleResponse, tags=["Admin Roles"])
+async def get_role(role_name: str, user: dict = Depends(get_current_user)):
+    """
+    Get a specific role by name.
+    Requires 'admin' role.
+    """
+    try:
+        role = await keycloak_admin.get_role_by_name(role_name)
+        if not role:
+            raise HTTPException(status_code=404, detail=f"Role '{role_name}' not found")
+
+        user_count = await keycloak_admin.get_role_users_count(role_name)
+
+        return RoleResponse(
+            id=role.get("id"),
+            name=role.get("name", ""),
+            description=role.get("description"),
+            composite=role.get("composite", False),
+            clientRole=role.get("clientRole", False),
+            containerId=role.get("containerId"),
+            userCount=user_count,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Failed to get role {role_name}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/roles", response_model=RoleActionResponse, tags=["Admin Roles"])
+async def create_role(
+    role_data: RoleCreateRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Create a new realm role.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.create_role(
+            name=role_data.name,
+            description=role_data.description,
+        )
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_role",
+            old_value=None,
+            new_value=role_data.name,
+            description=f"Created new role: {role_data.name}",
+            request=request,
+        )
+
+        return RoleActionResponse(
+            success=True,
+            role_name=role_data.name,
+            action="created",
+            message=f"Role '{role_data.name}' has been created.",
+        )
+    except Exception as e:
+        log.error(f"Failed to create role: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/roles/{role_name}", response_model=RoleActionResponse, tags=["Admin Roles"])
+async def update_role(
+    role_name: str,
+    role_data: RoleUpdateRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Update a role's description.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.update_role(
+            role_name=role_name,
+            description=role_data.description,
+        )
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_role",
+            old_value=role_name,
+            new_value=f"{role_name}: {role_data.description}",
+            description=f"Updated role description: {role_name}",
+            request=request,
+        )
+
+        return RoleActionResponse(
+            success=True,
+            role_name=role_name,
+            action="updated",
+            message=f"Role '{role_name}' has been updated.",
+        )
+    except Exception as e:
+        log.error(f"Failed to update role {role_name}: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/roles/{role_name}", response_model=RoleActionResponse, tags=["Admin Roles"])
+async def delete_role(
+    role_name: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Delete a role.
+    System roles (admin, user, pending) cannot be deleted.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.delete_role(role_name)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_role",
+            old_value=role_name,
+            new_value=None,
+            description=f"Deleted role: {role_name}",
+            request=request,
+        )
+
+        return RoleActionResponse(
+            success=True,
+            role_name=role_name,
+            action="deleted",
+            message=f"Role '{role_name}' has been deleted.",
+        )
+    except Exception as e:
+        log.error(f"Failed to delete role {role_name}: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/roles/{role_name}/users", response_model=list[UserResponse], tags=["Admin Roles"])
+async def get_role_users(role_name: str, user: dict = Depends(get_current_user)):
+    """
+    Get all users who have a specific role.
+    Requires 'admin' role.
+    """
+    try:
+        users = await keycloak_admin.get_users_by_role(role_name)
+        return [
+            UserResponse(
+                id=u["id"],
+                email=u.get("email", ""),
+                firstName=u.get("firstName"),
+                lastName=u.get("lastName"),
+                enabled=u.get("enabled", True),
+                emailVerified=u.get("emailVerified", False),
+                createdTimestamp=u.get("createdTimestamp"),
+                roles=[role_name],
+                status="unknown",
+            )
+            for u in users
+        ]
+    except Exception as e:
+        log.error(f"Failed to get users for role {role_name}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# =============================================================================
+# PASSWORD RESET BY ADMIN
+# =============================================================================
+
+
+@router.post(
+    "/users/{user_id}/reset-password",
+    response_model=PasswordResetResponse,
+    tags=["Admin Users"],
+)
+async def reset_user_password(
+    user_id: str,
+    password_data: PasswordResetRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Reset a user's password (admin action).
+    Requires 'admin' role.
+    """
+    try:
+        # Get user info for audit
+        target_user = await keycloak_admin.get_user_by_id(user_id)
+        if not target_user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        await keycloak_admin.reset_user_password(
+            user_id=user_id,
+            new_password=password_data.password,
+            temporary=password_data.temporary,
+        )
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="user_password_reset",
+            old_value=None,
+            new_value=target_user.get("email", user_id),
+            description=f"Admin reset password for user: {target_user.get('email', user_id)}",
+            request=request,
+        )
+
+        return PasswordResetResponse(
+            success=True,
+            user_id=user_id,
+            temporary=password_data.temporary,
+            message=f"Password has been reset for user. "
+            + ("User must change password on next login." if password_data.temporary else ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Failed to reset password for user {user_id}: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# =============================================================================
+# GROUPS MANAGEMENT
+# =============================================================================
+
+
+@router.get("/groups", response_model=list[GroupResponse], tags=["Admin Groups"])
+async def list_all_groups(user: dict = Depends(get_current_user)):
+    """
+    List all groups with member counts and roles.
+    Requires 'admin' role.
+    """
+    try:
+        groups = await keycloak_admin.get_groups_with_details()
+        return [_build_group_response(g) for g in groups]
+    except Exception as e:
+        log.error(f"Failed to get groups: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def _build_group_response(group: dict) -> GroupResponse:
+    """Helper to build GroupResponse from Keycloak group data."""
+    sub_groups = []
+    if "subGroups" in group and group["subGroups"]:
+        sub_groups = [_build_group_response(sg) for sg in group["subGroups"]]
+
+    return GroupResponse(
+        id=group.get("id", ""),
+        name=group.get("name", ""),
+        path=group.get("path"),
+        subGroups=sub_groups,
+        memberCount=group.get("memberCount", 0),
+        roles=group.get("roles", []),
+    )
+
+
+@router.get("/groups/{group_id}", response_model=GroupResponse, tags=["Admin Groups"])
+async def get_group(group_id: str, user: dict = Depends(get_current_user)):
+    """
+    Get a specific group by ID.
+    Requires 'admin' role.
+    """
+    try:
+        group = await keycloak_admin.get_group_by_id(group_id)
+        if not group:
+            raise HTTPException(status_code=404, detail="Group not found")
+
+        # Enrich with member count and roles
+        try:
+            members = await keycloak_admin.get_group_members(group_id)
+            group["memberCount"] = len(members)
+        except Exception:
+            group["memberCount"] = 0
+
+        try:
+            roles = await keycloak_admin.get_group_role_mappings(group_id)
+            group["roles"] = [r["name"] for r in roles]
+        except Exception:
+            group["roles"] = []
+
+        return _build_group_response(group)
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Failed to get group {group_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/groups", response_model=GroupActionResponse, tags=["Admin Groups"])
+async def create_group(
+    group_data: GroupCreateRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Create a new group.
+    Requires 'admin' role.
+    """
+    try:
+        result = await keycloak_admin.create_group(
+            name=group_data.name,
+            parent_id=group_data.parentId,
+        )
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_group",
+            old_value=None,
+            new_value=group_data.name,
+            description=f"Created new group: {group_data.name}",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=result["id"],
+            action="created",
+            message=f"Group '{group_data.name}' has been created.",
+        )
+    except Exception as e:
+        log.error(f"Failed to create group: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/groups/{group_id}", response_model=GroupActionResponse, tags=["Admin Groups"])
+async def update_group(
+    group_id: str,
+    group_data: GroupUpdateRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Update a group's name.
+    Requires 'admin' role.
+    """
+    try:
+        # Get old group info
+        old_group = await keycloak_admin.get_group_by_id(group_id)
+        old_name = old_group["name"] if old_group else "unknown"
+
+        await keycloak_admin.update_group(group_id, group_data.name)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_group",
+            old_value=old_name,
+            new_value=group_data.name,
+            description=f"Updated group: {old_name} -> {group_data.name}",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="updated",
+            message=f"Group has been renamed to '{group_data.name}'.",
+        )
+    except Exception as e:
+        log.error(f"Failed to update group {group_id}: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/groups/{group_id}", response_model=GroupActionResponse, tags=["Admin Groups"])
+async def delete_group(
+    group_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Delete a group.
+    Requires 'admin' role.
+    """
+    try:
+        # Get group info for audit
+        group = await keycloak_admin.get_group_by_id(group_id)
+        group_name = group["name"] if group else group_id
+
+        await keycloak_admin.delete_group(group_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="keycloak_group",
+            old_value=group_name,
+            new_value=None,
+            description=f"Deleted group: {group_name}",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="deleted",
+            message=f"Group '{group_name}' has been deleted.",
+        )
+    except Exception as e:
+        log.error(f"Failed to delete group {group_id}: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get(
+    "/groups/{group_id}/members",
+    response_model=list[UserResponse],
+    tags=["Admin Groups"],
+)
+async def get_group_members(group_id: str, user: dict = Depends(get_current_user)):
+    """
+    Get all members of a group.
+    Requires 'admin' role.
+    """
+    try:
+        members = await keycloak_admin.get_group_members(group_id)
+        return [
+            UserResponse(
+                id=m["id"],
+                email=m.get("email", ""),
+                firstName=m.get("firstName"),
+                lastName=m.get("lastName"),
+                enabled=m.get("enabled", True),
+                emailVerified=m.get("emailVerified", False),
+                createdTimestamp=m.get("createdTimestamp"),
+                roles=[],
+                status="unknown",
+            )
+            for m in members
+        ]
+    except Exception as e:
+        log.error(f"Failed to get group members: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post(
+    "/groups/{group_id}/members",
+    response_model=GroupActionResponse,
+    tags=["Admin Groups"],
+)
+async def add_group_member(
+    group_id: str,
+    member_data: GroupMemberRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Add a user to a group.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.add_user_to_group(member_data.user_id, group_id)
+
+        # Get user and group info for audit
+        target_user = await keycloak_admin.get_user_by_id(member_data.user_id)
+        group = await keycloak_admin.get_group_by_id(group_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="group_membership",
+            old_value=None,
+            new_value=f"{target_user.get('email', member_data.user_id)} -> {group.get('name', group_id)}",
+            description=f"Added user to group",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="member_added",
+            message="User has been added to the group.",
+        )
+    except Exception as e:
+        log.error(f"Failed to add user to group: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete(
+    "/groups/{group_id}/members/{member_user_id}",
+    response_model=GroupActionResponse,
+    tags=["Admin Groups"],
+)
+async def remove_group_member(
+    group_id: str,
+    member_user_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Remove a user from a group.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.remove_user_from_group(member_user_id, group_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="group_membership",
+            old_value=f"user:{member_user_id} in group:{group_id}",
+            new_value=None,
+            description="Removed user from group",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="member_removed",
+            message="User has been removed from the group.",
+        )
+    except Exception as e:
+        log.error(f"Failed to remove user from group: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/groups/{group_id}/roles",
+    response_model=GroupActionResponse,
+    tags=["Admin Groups"],
+)
+async def assign_role_to_group(
+    group_id: str,
+    role_data: GroupRoleRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Assign a realm role to a group (all members inherit).
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.assign_role_to_group(group_id, role_data.role_name)
+
+        group = await keycloak_admin.get_group_by_id(group_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="group_role",
+            old_value=None,
+            new_value=f"{group.get('name', group_id)} <- {role_data.role_name}",
+            description=f"Assigned role '{role_data.role_name}' to group",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="role_assigned",
+            message=f"Role '{role_data.role_name}' has been assigned to the group.",
+        )
+    except Exception as e:
+        log.error(f"Failed to assign role to group: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete(
+    "/groups/{group_id}/roles/{role_name}",
+    response_model=GroupActionResponse,
+    tags=["Admin Groups"],
+)
+async def remove_role_from_group(
+    group_id: str,
+    role_name: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Remove a realm role from a group.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.remove_role_from_group(group_id, role_name)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="group_role",
+            old_value=f"group:{group_id} has role:{role_name}",
+            new_value=None,
+            description=f"Removed role '{role_name}' from group",
+            request=request,
+        )
+
+        return GroupActionResponse(
+            success=True,
+            group_id=group_id,
+            action="role_removed",
+            message=f"Role '{role_name}' has been removed from the group.",
+        )
+    except Exception as e:
+        log.error(f"Failed to remove role from group: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# =============================================================================
+# USER SESSIONS MANAGEMENT
+# =============================================================================
+
+
+@router.get("/sessions", response_model=list[SessionResponse], tags=["Admin Sessions"])
+async def list_all_sessions(user: dict = Depends(get_current_user)):
+    """
+    List all active user sessions.
+    Requires 'admin' role.
+    """
+    try:
+        sessions = await keycloak_admin.get_all_sessions()
+        return [
+            SessionResponse(
+                id=s.get("id", ""),
+                userId=s.get("userId"),
+                userEmail=s.get("userEmail"),
+                userName=s.get("userName"),
+                ipAddress=s.get("ipAddress"),
+                start=s.get("start"),
+                lastAccess=s.get("lastAccess"),
+                clients=s.get("clients"),
+            )
+            for s in sessions
+        ]
+    except Exception as e:
+        log.error(f"Failed to get sessions: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/sessions/stats", response_model=SessionStatsResponse, tags=["Admin Sessions"])
+async def get_session_stats(user: dict = Depends(get_current_user)):
+    """
+    Get session statistics for the realm.
+    Requires 'admin' role.
+    """
+    try:
+        stats = await keycloak_admin.get_session_stats()
+        return SessionStatsResponse(
+            totalActiveSessions=stats.get("totalActiveSessions", 0),
+            clientStats=stats.get("clientStats", []),
+        )
+    except Exception as e:
+        log.error(f"Failed to get session stats: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get(
+    "/users/{user_id}/sessions",
+    response_model=list[SessionResponse],
+    tags=["Admin Sessions"],
+)
+async def get_user_sessions(user_id: str, user: dict = Depends(get_current_user)):
+    """
+    Get all active sessions for a specific user.
+    Requires 'admin' role.
+    """
+    try:
+        sessions = await keycloak_admin.get_user_sessions(user_id)
+        return [
+            SessionResponse(
+                id=s.get("id", ""),
+                userId=s.get("userId"),
+                ipAddress=s.get("ipAddress"),
+                start=s.get("start"),
+                lastAccess=s.get("lastAccess"),
+                clients=s.get("clients"),
+            )
+            for s in sessions
+        ]
+    except Exception as e:
+        log.error(f"Failed to get user sessions: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    response_model=SessionActionResponse,
+    tags=["Admin Sessions"],
+)
+async def terminate_session(
+    session_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Terminate a specific user session.
+    Requires 'admin' role.
+    """
+    try:
+        await keycloak_admin.terminate_user_session(session_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="user_session",
+            old_value=session_id,
+            new_value=None,
+            description=f"Terminated session: {session_id}",
+            request=request,
+        )
+
+        return SessionActionResponse(
+            success=True,
+            action="terminated",
+            message="Session has been terminated.",
+            count=1,
+        )
+    except Exception as e:
+        log.error(f"Failed to terminate session: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/users/{user_id}/logout",
+    response_model=SessionActionResponse,
+    tags=["Admin Sessions"],
+)
+async def logout_user(
+    user_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Terminate all sessions for a user (force logout).
+    Requires 'admin' role.
+    """
+    try:
+        # Get user info for audit
+        target_user = await keycloak_admin.get_user_by_id(user_id)
+        if not target_user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        count = await keycloak_admin.terminate_all_user_sessions(user_id)
+
+        await audit.log_settings_change(
+            actor=user,
+            setting_key="user_session",
+            old_value=f"all sessions for {target_user.get('email', user_id)}",
+            new_value=None,
+            description=f"Force logged out user: {target_user.get('email', user_id)}",
+            request=request,
+        )
+
+        return SessionActionResponse(
+            success=True,
+            action="logout",
+            message=f"User has been logged out from all sessions.",
+            count=count,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Failed to logout user: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# =============================================================================
+# LOGIN EVENTS / SECURITY EVENTS
+# =============================================================================
+
+
+@router.get("/events", response_model=list[LoginEventResponse], tags=["Admin Events"])
+async def list_login_events(
+    event_type: str = None,
+    user_id: str = None,
+    ip_address: str = None,
+    first: int = 0,
+    max_results: int = 100,
+    user: dict = Depends(get_current_user),
+):
+    """
+    List login/security events.
+    Requires 'admin' role.
+    """
+    try:
+        event_types = [event_type] if event_type else None
+        events = await keycloak_admin.get_events(
+            event_types=event_types,
+            user_id=user_id,
+            ip_address=ip_address,
+            first=first,
+            max_results=max_results,
+        )
+        return [
+            LoginEventResponse(
+                time=e.get("time"),
+                type=e.get("type"),
+                realmId=e.get("realmId"),
+                clientId=e.get("clientId"),
+                userId=e.get("userId"),
+                sessionId=e.get("sessionId"),
+                ipAddress=e.get("ipAddress"),
+                error=e.get("error"),
+                details=e.get("details"),
+            )
+            for e in events
+        ]
+    except Exception as e:
+        log.error(f"Failed to get events: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/events/types", response_model=list[str], tags=["Admin Events"])
+async def get_event_types(user: dict = Depends(get_current_user)):
+    """
+    Get all available event types.
+    Requires 'admin' role.
+    """
+    return await keycloak_admin.get_event_types()
+
+
+@router.get(
+    "/events/summary",
+    response_model=LoginEventsSummaryResponse,
+    tags=["Admin Events"],
+)
+async def get_login_events_summary(
+    days: int = 7,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Get a summary of login events for the past N days.
+    Requires 'admin' role.
+    """
+    try:
+        summary = await keycloak_admin.get_login_events_summary(days=days)
+        return LoginEventsSummaryResponse(**summary)
+    except Exception as e:
+        log.error(f"Failed to get events summary: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get(
+    "/events/admin",
+    response_model=list[AdminEventResponse],
+    tags=["Admin Events"],
+)
+async def list_admin_events(
+    operation_type: str = None,
+    resource_type: str = None,
+    first: int = 0,
+    max_results: int = 100,
+    user: dict = Depends(get_current_user),
+):
+    """
+    List admin events (configuration changes, user management).
+    Requires 'admin' role.
+    """
+    try:
+        operation_types = [operation_type] if operation_type else None
+        resource_types = [resource_type] if resource_type else None
+
+        events = await keycloak_admin.get_admin_events(
+            operation_types=operation_types,
+            resource_types=resource_types,
+            first=first,
+            max_results=max_results,
+        )
+        return [
+            AdminEventResponse(
+                time=e.get("time"),
+                realmId=e.get("realmId"),
+                operationType=e.get("operationType"),
+                resourceType=e.get("resourceType"),
+                resourcePath=e.get("resourcePath"),
+                representation=e.get("representation"),
+                error=e.get("error"),
+            )
+            for e in events
+        ]
+    except Exception as e:
+        log.error(f"Failed to get admin events: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
