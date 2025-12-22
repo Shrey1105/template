@@ -35,13 +35,14 @@ services:
     ports:
       - "8001:8000"
     environment:
-      - APP_ENV=development
-      - STORAGE_BACKEND=local
-      - LOCAL_STORAGE_PATH=/app/document_storage
+      # Environment mode (from .env, defaults to development)
+      - APP_ENV=${APP_ENV:-development}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
+      - LOCAL_STORAGE_PATH=${LOCAL_STORAGE_PATH:-/app/document_storage}
       - BASE_PATH=${BASE_PATH:-}
       # AI Configuration
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - AI_MODEL=${AI_MODEL:-gemini-2.0-flash}
+      - AI_MODEL=${AI_MODEL:-gemini-2.5-flash}
     env_file:
       - .env
     depends_on:
@@ -55,6 +56,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: ${FRONTEND_TARGET:-prod}
       args:
         # Keycloak is now remote - pass the Cloud Run URL
         - KEYCLOAK_SERVER_URL=${KEYCLOAK_SERVER_URL}
@@ -70,6 +72,9 @@ services:
         - SUPERVITY_AUTH_DEBUG=${SUPERVITY_AUTH_DEBUG}
     ports:
       - "3001:3000"
+    environment:
+      # Environment mode (from .env)
+      - NODE_ENV=${NODE_ENV:-development}
     env_file:
       - .env
     depends_on:

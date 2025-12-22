@@ -83,6 +83,9 @@ import {
   ListFilter,
   Building2,
   BarChart3,
+  GripVertical,
+  Repeat,
+  Flag,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -202,10 +205,18 @@ export const Icons = {
   layers: Layers,
   grid: Grid3X3,
   table: Table2,
+  table2: Table2,
   filter: ListFilter,
   listFilter: ListFilter,
   building: Building2,
   barChart: BarChart3,
+  
+  // Drag & Drop
+  gripVertical: GripVertical,
+  
+  // Misc
+  repeat: Repeat,
+  flag: Flag,
 
   // Helper to enforce brand style on any raw Lucide icon if needed
   brandStyle: {

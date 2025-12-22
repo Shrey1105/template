@@ -209,12 +209,14 @@ class PolicyCreate(BaseModel):
     description: Optional[str] = Field(default="", max_length=1000)
     # Original user input - always preserved
     original_input: str = Field(..., min_length=1, max_length=5000, alias="natural_language")
-    # AI-determined or user-selected policy type
-    policy_type: PolicyType = Field(default=PolicyType.LOGICAL)
+    # AI-determined or user-selected policy type (optional - AI will decide if not set)
+    policy_type: Optional[PolicyType] = Field(default=None, description="Leave empty for AI to decide")
     # For LOGICAL type - structured DSL
     dsl: Optional[PolicyDSL] = None
     # For NATURAL_LANGUAGE type - AI-refined instruction
     refined_instruction: Optional[str] = Field(default=None, max_length=5000)
+    # AI-generated summary for card display
+    summary: Optional[str] = Field(default=None, max_length=200, description="One-liner summary")
     is_active: bool = True
     priority: int = Field(default=100, ge=0, le=1000, description="Lower = higher priority")
     tags: Optional[List[str]] = Field(default_factory=list)
@@ -245,6 +247,8 @@ class PolicyResponse(BaseModel):
     id: str
     name: str
     description: str
+    # AI-generated one-liner summary for display
+    summary: Optional[str] = None
     # Original user input - what the user typed
     original_input: str = Field(alias="natural_language")
     # Policy type - how AI processes this
@@ -281,6 +285,36 @@ class PolicyTranslateResponse(BaseModel):
     confidence: float = Field(ge=0, le=1)
     explanation: Optional[str] = None
     warnings: Optional[List[str]] = None
+
+
+# ============================================================================
+# Policy Analysis Schemas - For AI-powered type detection
+# ============================================================================
+
+class PolicyAnalyzeRequest(BaseModel):
+    """Request to analyze a natural language policy input using AI."""
+    input: str = Field(..., min_length=1, max_length=5000, description="Natural language policy description")
+    # Optional user preference - AI will honor this if the input allows
+    preferred_type: Optional[PolicyType] = Field(default=None, description="Optional user preference for policy type")
+    # Optional context for better analysis
+    context: Optional[Dict[str, Any]] = Field(default=None, description="Additional context for analysis")
+
+
+class PolicyAnalyzeResponse(BaseModel):
+    """Response from policy analysis with AI suggestions."""
+    suggested_type: PolicyType = Field(description="AI-suggested policy type")
+    confidence: float = Field(ge=0, le=1, description="Confidence in the suggestion (0-1)")
+    reason: str = Field(description="Human-readable explanation for the type choice")
+    suggested_name: str = Field(description="AI-suggested policy name")
+    summary: str = Field(description="One-liner summary of what this policy does")
+    # For LOGICAL type
+    dsl: Optional[PolicyDSL] = Field(default=None, description="Structured DSL if type is logical")
+    # For NATURAL_LANGUAGE type  
+    refined_instruction: Optional[str] = Field(default=None, description="Refined instruction if type is natural_language")
+    # Detected entity
+    entity_name: Optional[str] = Field(default=None, description="Detected entity this policy applies to")
+    # Suggested tags
+    suggested_tags: List[str] = Field(default_factory=list, description="AI-suggested tags")
 
 
 class PolicyExecutionResult(BaseModel):

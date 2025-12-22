@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Icons } from '@/components/ui/icons'
 import { apiClient } from '@/lib/api-client'
+import { StructuredBuilder } from './StructuredBuilder'
 import type { Policy, PolicyDSL } from './PolicyCard'
 
 // ============================================================================
@@ -335,7 +336,7 @@ export function PolicyEditModal({ policy, isOpen, onClose, onSave }: PolicyEditM
                       )}
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <Icons.layers className={cn(
+                        <Icons.grid className={cn(
                           'h-5 w-5',
                           formData.policy_type === 'logical' ? 'text-blue-600' : 'text-gray-400'
                         )} />
@@ -343,11 +344,11 @@ export function PolicyEditModal({ policy, isOpen, onClose, onSave }: PolicyEditM
                           'font-medium',
                           formData.policy_type === 'logical' ? 'text-blue-700' : 'text-gray-700'
                         )}>
-                          Logical (DSL)
+                          Structured Rules
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Converted to structured conditions and actions. Best for clear, quantifiable rules.
+                        Visual conditions and actions. Best for clear, quantifiable rules.
                       </p>
                     </button>
                     <button
@@ -379,7 +380,7 @@ export function PolicyEditModal({ policy, isOpen, onClose, onSave }: PolicyEditM
                   </div>
                 </div>
 
-                {/* Translate Button (for logical type) */}
+                {/* Analyze Button (for logical type) */}
                 {formData.policy_type === 'logical' && (
                   <div className="flex items-center gap-3">
                     <Button
@@ -390,21 +391,58 @@ export function PolicyEditModal({ policy, isOpen, onClose, onSave }: PolicyEditM
                       {isTranslating ? (
                         <>
                           <Icons.loader className="h-4 w-4 mr-2 animate-spin" />
-                          Translating...
+                          Analyzing...
                         </>
                       ) : (
                         <>
                           <Icons.sparkles className="h-4 w-4 mr-2" />
-                          Translate to DSL
+                          Generate Rules with AI
                         </>
                       )}
                     </Button>
                     {formData.dsl && (
                       <span className="text-sm text-emerald-600 flex items-center gap-1">
                         <Icons.check className="h-4 w-4" />
-                        DSL generated
+                        Rules generated
                       </span>
                     )}
+                  </div>
+                )}
+                
+                {/* Visual Rule Builder (for logical type with DSL) */}
+                {formData.policy_type === 'logical' && formData.dsl && (
+                  <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-100">
+                    <StructuredBuilder
+                      initialDSL={{
+                        conditions: formData.dsl.conditions.map((c, i) => ({
+                          id: `cond-${i}`,
+                          field: c.field,
+                          operator: c.operator,
+                          value: String(c.value ?? ''),
+                        })),
+                        actions: formData.dsl.actions.map((a, i) => ({
+                          id: `action-${i}`,
+                          type: a.type,
+                          value: a.value ? String(a.value) : undefined,
+                        })),
+                        match_mode: formData.dsl.match_mode || 'all',
+                      }}
+                      onChange={(dsl) => {
+                        handleInputChange('dsl', {
+                          conditions: dsl.conditions.map(c => ({
+                            field: c.field,
+                            operator: c.operator,
+                            value: c.value,
+                          })),
+                          actions: dsl.actions.map(a => ({
+                            type: a.type,
+                            value: a.value,
+                          })),
+                          match_mode: dsl.match_mode,
+                          stop_on_match: true,
+                        })
+                      }}
+                    />
                   </div>
                 )}
 
@@ -535,15 +573,17 @@ export function PolicyEditModal({ policy, isOpen, onClose, onSave }: PolicyEditM
                   </button>
                 </div>
 
-                {/* DSL Preview (if available) */}
+                {/* Rule Summary (if available) */}
                 {formData.dsl && formData.policy_type === 'logical' && (
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">
-                      DSL Preview
-                    </label>
-                    <pre className="p-3 bg-gray-900 text-gray-100 rounded-lg text-xs overflow-x-auto">
-                      {JSON.stringify(formData.dsl, null, 2)}
-                    </pre>
+                  <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Icons.info className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium text-foreground">Rule Summary</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {formData.dsl.conditions.length} condition(s) and {formData.dsl.actions.length} action(s) configured. 
+                      Edit rules in the Basic Settings tab using the visual builder.
+                    </p>
                   </div>
                 )}
               </>

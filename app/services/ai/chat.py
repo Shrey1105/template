@@ -125,7 +125,7 @@ Your role is to help users manage Supervity AI policies, understand insights, an
             tool_calls_executed = []
             
             for _ in range(self.MAX_TOOL_ITERATIONS):
-                response = self.client.models.generate_content(
+                response = await self.client.aio.models.generate_content(
                     model=self.model,
                     contents=contents,
                     config=config

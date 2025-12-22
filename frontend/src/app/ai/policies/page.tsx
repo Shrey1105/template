@@ -1,15 +1,18 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { CardWatermark } from '@/components/ui/card-watermark'
 import { Icons } from '@/components/ui/icons'
 import { PolicyCard, type Policy } from '@/components/ai/policies/PolicyCard'
+import { PolicyDetailModal } from '@/components/ai/policies/PolicyDetailModal'
 import { PolicyEditModal } from '@/components/ai/policies/PolicyEditModal'
-import { NaturalLanguageTab } from '@/components/ai/policies/NaturalLanguageTab'
+import { CreateWithAI } from '@/components/ai/policies/CreateWithAI'
+import { PermissionMatrixTab } from '@/components/ai/policies/PermissionMatrixTab'
+import { StructuredBuilder } from '@/components/ai/policies/StructuredBuilder'
 import { apiClient } from '@/lib/api-client'
 
 // ============================================================================
@@ -30,22 +33,41 @@ const itemVariants = {
 }
 
 // ============================================================================
-// Filter Types
+// Types
 // ============================================================================
 
+type TabType = 'policies' | 'create-ai' | 'structured' | 'matrix'
 type FilterType = 'all' | 'active' | 'inactive' | 'logical' | 'natural_language'
 type SortType = 'newest' | 'oldest' | 'priority' | 'name' | 'executions'
+
+// ============================================================================
+// Tab Configuration
+// ============================================================================
+
+const TABS = [
+  { id: 'policies' as TabType, label: 'Policies', Icon: Icons.layers },
+  { id: 'create-ai' as TabType, label: 'Create with AI', Icon: Icons.sparkles },
+  { id: 'structured' as TabType, label: 'Structured Builder', Icon: Icons.grid },
+  { id: 'matrix' as TabType, label: 'Permission Matrix', Icon: Icons.table },
+]
 
 // ============================================================================
 // Page Component
 // ============================================================================
 
 export default function AIPoliciesPage() {
+  // State
   const [policies, setPolicies] = useState<Policy[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [view, setView] = useState<'create' | 'list'>('list')
+  const [activeTab, setActiveTab] = useState<TabType>('policies')
+  
+  // Modal state
+  const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null)
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
   const [editingPolicy, setEditingPolicy] = useState<Policy | null>(null)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  
+  // Filters
   const [filter, setFilter] = useState<FilterType>('all')
   const [sortBy, setSortBy] = useState<SortType>('newest')
   const [searchQuery, setSearchQuery] = useState('')
@@ -74,27 +96,13 @@ export default function AIPoliciesPage() {
   // Policy Actions
   // ============================================================================
 
-  const handlePolicyCreate = async (policyData: { naturalLanguage: string; dsl: unknown }) => {
-    try {
-      await apiClient.post('/api/ai/policies', {
-        name: `Policy ${new Date().toLocaleDateString()}`,
-        natural_language: policyData.naturalLanguage,
-        dsl: policyData.dsl,
-      })
-      await fetchPolicies()
-      setView('list')
-    } catch {
-      // Error handled by apiClient
-    }
-  }
-
-  const handleEditPolicy = useCallback((policy: Policy) => {
-    setEditingPolicy(policy)
-    setIsEditModalOpen(true)
+  const handleCardClick = useCallback((policy: Policy) => {
+    setSelectedPolicy(policy)
+    setIsDetailModalOpen(true)
   }, [])
 
-  const handleCreateNew = useCallback(() => {
-    setEditingPolicy(null)
+  const handleEditFromDetail = useCallback((policy: Policy) => {
+    setEditingPolicy(policy)
     setIsEditModalOpen(true)
   }, [])
 
@@ -120,19 +128,43 @@ export default function AIPoliciesPage() {
     }
   }, [fetchPolicies])
 
+  const handlePolicyCreate = async (policyData: {
+    name: string
+    description: string
+    naturalLanguage: string
+    policyType: 'logical' | 'natural_language'
+    dsl: unknown
+    refinedInstruction: string | null
+    entityName: string | null
+    tags: string[]
+    priority: number
+  }) => {
+    await apiClient.post('/api/ai/policies', {
+      name: policyData.name,
+      description: policyData.description,
+      natural_language: policyData.naturalLanguage,
+      policy_type: policyData.policyType,
+      dsl: policyData.dsl,
+      refined_instruction: policyData.refinedInstruction,
+      entity_name: policyData.entityName,
+      tags: policyData.tags,
+      priority: policyData.priority,
+    })
+    await fetchPolicies()
+    setActiveTab('policies')
+  }
+
   // ============================================================================
   // Filtering & Sorting
   // ============================================================================
 
   const filteredPolicies = policies
     .filter((policy) => {
-      // Apply filter
       if (filter === 'active' && !policy.is_active) return false
       if (filter === 'inactive' && policy.is_active) return false
       if (filter === 'logical' && policy.policy_type !== 'logical') return false
       if (filter === 'natural_language' && policy.policy_type !== 'natural_language') return false
 
-      // Apply search
       if (searchQuery) {
         const query = searchQuery.toLowerCase()
         return (
@@ -169,7 +201,7 @@ export default function AIPoliciesPage() {
   const stats = {
     total: policies.length,
     active: policies.filter((p) => p.is_active).length,
-    logical: policies.filter((p) => p.policy_type === 'logical').length,
+    structured: policies.filter((p) => p.policy_type === 'logical').length,
     natural: policies.filter((p) => p.policy_type === 'natural_language').length,
   }
 
@@ -194,103 +226,93 @@ export default function AIPoliciesPage() {
             Define business rules in natural language. Supervity AI determines the best format.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant={view === 'create' ? 'default' : 'outline'}
-            onClick={() => setView('create')}
+        <Button
+          variant="gradient"
+          onClick={() => setActiveTab('create-ai')}
+          className={activeTab !== 'policies' ? 'opacity-50' : ''}
+        >
+          <Icons.plus className="mr-2 h-4 w-4" />
+          Create Policy
+        </Button>
+      </motion.div>
+
+      {/* Tabs - AT THE TOP */}
+      <motion.div variants={itemVariants}>
+        <div className="flex gap-1 p-1.5 bg-gray-100 rounded-xl">
+          {TABS.map((tab) => (
+            <motion.button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'relative flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                activeTab === tab.id
+                  ? 'text-brand-navy'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+              whileHover={{ scale: activeTab === tab.id ? 1 : 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              {activeTab === tab.id && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute inset-0 bg-white rounded-lg shadow-sm"
+                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <tab.Icon className="h-4 w-4" />
+                {tab.label}
+              </span>
+            </motion.button>
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Tab Content - Use initial={false} on first render to avoid blank state */}
+      <AnimatePresence mode="popLayout">
+        {activeTab === 'policies' && (
+          <motion.div
+            key="policies-tab"
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.15 }}
+            className="space-y-6"
           >
-            <Icons.sparkles className="mr-2 h-4 w-4" />
-            Quick Create
-          </Button>
-          <Button
-            variant={view === 'list' ? 'default' : 'outline'}
-            onClick={() => setView('list')}
-          >
-            <Icons.layers className="mr-2 h-4 w-4" />
-            My Policies ({stats.total})
-          </Button>
-        </div>
-      </motion.div>
+          {/* Stats Bar - No initial animation to prevent blank flash */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { value: stats.total, label: 'Total Policies', icon: Icons.layers, bg: 'bg-brand-navy/10', color: 'text-brand-navy' },
+              { value: stats.active, label: 'Active', icon: Icons.check, bg: 'bg-emerald-100', color: 'text-emerald-600' },
+              { value: stats.structured, label: 'Structured', icon: Icons.grid, bg: 'bg-blue-100', color: 'text-blue-600' },
+              { value: stats.natural, label: 'Natural Language', icon: Icons.brain, bg: 'bg-purple-100', color: 'text-purple-600' },
+            ].map((stat) => (
+              <motion.div 
+                key={stat.label}
+                className="bg-white rounded-xl border border-gray-200 p-4 hover:border-gray-300 hover:shadow-md transition-all cursor-default"
+                whileHover={{ y: -2, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <motion.div 
+                    className={cn('p-2 rounded-lg', stat.bg)}
+                    whileHover={{ scale: 1.1, rotate: 5 }}
+                    transition={{ type: 'spring', stiffness: 400 }}
+                  >
+                    <stat.icon className={cn('h-5 w-5', stat.color)} />
+                  </motion.div>
+                  <div>
+                    <p className={cn('text-2xl font-bold', stat.color)}>
+                      {stat.value}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
 
-      {/* Stats Bar */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-brand-navy/10">
-              <Icons.layers className="h-5 w-5 text-brand-navy" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-brand-navy">{stats.total}</p>
-              <p className="text-xs text-muted-foreground">Total Policies</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-emerald-100">
-              <Icons.check className="h-5 w-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-emerald-600">{stats.active}</p>
-              <p className="text-xs text-muted-foreground">Active</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-100">
-              <Icons.layers className="h-5 w-5 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-blue-600">{stats.logical}</p>
-              <p className="text-xs text-muted-foreground">Logical (DSL)</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-purple-100">
-              <Icons.brain className="h-5 w-5 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-purple-600">{stats.natural}</p>
-              <p className="text-xs text-muted-foreground">Natural Language</p>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Demo Notice */}
-      <motion.div variants={itemVariants} className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-        <div className="flex items-start gap-3">
-          <Icons.info className="h-5 w-5 text-blue-600 mt-0.5" />
-          <div className="flex-1">
-            <p className="font-medium text-blue-900">How Policy Types Work</p>
-            <p className="text-sm text-blue-700 mt-1">
-              <strong>Logical (DSL):</strong> Best for clear, quantifiable rules. Converted to structured conditions and actions.
-              <br />
-              <strong>Natural Language:</strong> Best for complex, contextual rules. AI interprets refined instructions directly.
-              <br />
-              Supervity AI automatically detects the best type, but you can override it.
-            </p>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Content */}
-      {view === 'create' ? (
-        <motion.div variants={itemVariants}>
-          <Card className="relative overflow-hidden">
-            <CardWatermark opacity={3} scale={1} />
-            <CardContent className="relative z-10 p-6">
-              <NaturalLanguageTab onPolicyCreate={handlePolicyCreate} />
-            </CardContent>
-          </Card>
-        </motion.div>
-      ) : (
-        <motion.div variants={itemVariants} className="space-y-4">
           {/* Filters & Search */}
-          <div className="flex flex-col sm:flex-row gap-4">
+          <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
             {/* Search */}
             <div className="relative flex-1">
               <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -300,7 +322,7 @@ export default function AIPoliciesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search policies..."
                 className={cn(
-                  'w-full pl-10 pr-4 py-2 rounded-lg border border-input',
+                  'w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-white',
                   'text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50'
                 )}
               />
@@ -308,97 +330,175 @@ export default function AIPoliciesPage() {
 
             {/* Filter */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Filter:</span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Filter:</span>
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as FilterType)}
-                className="px-3 py-2 rounded-lg border border-input text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+                className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
               >
                 <option value="all">All</option>
-                <option value="active">Active Only</option>
-                <option value="inactive">Inactive Only</option>
-                <option value="logical">Logical (DSL)</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="logical">Structured</option>
                 <option value="natural_language">Natural Language</option>
               </select>
             </div>
 
             {/* Sort */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Sort:</span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Sort:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortType)}
-                className="px-3 py-2 rounded-lg border border-input text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+                className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
               >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
                 <option value="priority">Priority</option>
                 <option value="name">Name</option>
                 <option value="executions">Most Used</option>
               </select>
             </div>
+          </motion.div>
 
-            {/* Create Button */}
-            <Button variant="gradient" onClick={handleCreateNew}>
-              <Icons.plus className="mr-2 h-4 w-4" />
-              New Policy
-            </Button>
-          </div>
-
-          {/* Policy List */}
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Icons.loader className="h-8 w-8 animate-spin text-brand-cornflower" />
-            </div>
-          ) : filteredPolicies.length === 0 ? (
-            <Card className="relative overflow-hidden">
-              <CardWatermark opacity={3} scale={1} />
-              <CardContent className="relative z-10 flex flex-col items-center justify-center py-16 text-center">
-                <div className={cn(
-                  'mb-4 flex h-16 w-16 items-center justify-center rounded-2xl',
-                  'bg-gradient-to-br from-brand-cornflower/20 to-brand-purple/20'
-                )}>
-                  <Icons.brain className="h-8 w-8 text-brand-cornflower" strokeWidth={1.5} />
-                </div>
-                <h3 className="font-display text-lg font-semibold text-brand-navy">
-                  {searchQuery || filter !== 'all' ? 'No matching policies' : 'No policies yet'}
-                </h3>
-                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                  {searchQuery || filter !== 'all'
-                    ? 'Try adjusting your search or filter criteria.'
-                    : 'Create your first AI policy using natural language or the structured rule builder.'}
-                </p>
-                <Button
-                  variant="gradient"
-                  className="mt-6"
-                  onClick={handleCreateNew}
-                >
-                  <Icons.plus className="mr-2 h-4 w-4" />
-                  Create Your First Policy
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredPolicies.map((policy) => (
-                <motion.div
-                  key={policy.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  layout
-                >
+          {/* Policy Grid */}
+          <motion.div variants={itemVariants}>
+            {isLoading ? (
+              <div className="flex items-center justify-center py-16">
+                <Icons.loader className="h-8 w-8 animate-spin text-brand-cornflower" />
+              </div>
+            ) : filteredPolicies.length === 0 ? (
+              <Card className="relative overflow-hidden">
+                <CardWatermark opacity={3} scale={1} />
+                <CardContent className="relative z-10 flex flex-col items-center justify-center py-16 text-center">
+                  <div className={cn(
+                    'mb-4 flex h-16 w-16 items-center justify-center rounded-2xl',
+                    'bg-gradient-to-br from-brand-cornflower/20 to-brand-purple/20'
+                  )}>
+                    <Icons.brain className="h-8 w-8 text-brand-cornflower" strokeWidth={1.5} />
+                  </div>
+                  <h3 className="font-display text-lg font-semibold text-brand-navy">
+                    {searchQuery || filter !== 'all' ? 'No matching policies' : 'No policies yet'}
+                  </h3>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    {searchQuery || filter !== 'all'
+                      ? 'Try adjusting your search or filter criteria.'
+                      : 'Create your first AI policy using natural language.'}
+                  </p>
+                  <Button
+                    variant="gradient"
+                    className="mt-6"
+                    onClick={() => setActiveTab('create-ai')}
+                  >
+                    <Icons.sparkles className="mr-2 h-4 w-4" />
+                    Create with AI
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredPolicies.map((policy) => (
                   <PolicyCard
+                    key={policy.id}
                     policy={policy}
-                    onEdit={handleEditPolicy}
-                    onToggleStatus={togglePolicyStatus}
-                    onDelete={deletePolicy}
+                    onClick={handleCardClick}
                   />
-                </motion.div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </motion.div>
         </motion.div>
       )}
+
+      {activeTab === 'create-ai' && (
+        <motion.div
+          key="create-ai-tab"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.15 }}
+        >
+          <Card className="relative overflow-hidden">
+            <CardWatermark opacity={2} scale={1} />
+            <CardContent className="relative z-10 py-8">
+              <CreateWithAI
+                onPolicyCreate={handlePolicyCreate}
+                onCancel={() => setActiveTab('policies')}
+              />
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
+      {activeTab === 'structured' && (
+        <motion.div
+          key="structured-tab"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.15 }}
+        >
+          <Card className="relative overflow-hidden">
+            <CardWatermark opacity={2} scale={1} />
+            <CardContent className="relative z-10 py-8">
+              <div className="max-w-3xl mx-auto">
+                <div className="text-center mb-8">
+                  <h2 className="text-xl font-bold text-brand-navy mb-2">
+                    Structured Rule Builder
+                  </h2>
+                  <p className="text-muted-foreground">
+                    Visually build rules with conditions and actions
+                  </p>
+                </div>
+                <StructuredBuilder
+                  onChange={(dsl) => console.log('DSL changed:', dsl)}
+                />
+                <div className="flex justify-center gap-3 mt-8">
+                  <Button variant="ghost" onClick={() => setActiveTab('policies')}>
+                    Cancel
+                  </Button>
+                  <Button variant="gradient">
+                    <Icons.check className="mr-2 h-4 w-4" />
+                    Save Policy
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
+      {activeTab === 'matrix' && (
+        <motion.div
+          key="matrix-tab"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.15 }}
+        >
+          <PermissionMatrixTab />
+        </motion.div>
+      )}
+      </AnimatePresence>
+
+      {/* Detail Modal - View only */}
+      <PolicyDetailModal
+        policy={selectedPolicy}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false)
+          setSelectedPolicy(null)
+        }}
+        onEdit={handleEditFromDetail}
+        onToggleStatus={(id, isActive) => {
+          togglePolicyStatus(id, isActive)
+          setIsDetailModalOpen(false)
+        }}
+        onDelete={(id) => {
+          deletePolicy(id)
+          setIsDetailModalOpen(false)
+        }}
+      />
 
       {/* Edit Modal */}
       <PolicyEditModal
