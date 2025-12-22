@@ -37,7 +37,6 @@ def generate_digest_cli(
             # Generated files
             "package-lock.json",
             "yarn.lock",
-            "pnpm-lock.yaml",
             ".tsbuildinfo",
             "*.tsbuildinfo",
             # Test and coverage
@@ -234,7 +233,6 @@ def generate_digest_cli(
             "frontend/node_modules/*",
             "frontend/package-lock.json",
             "frontend/yarn.lock",
-            "frontend/pnpm-lock.yaml",
             "frontend/.next",
             "frontend/.next/*",
             "frontend/.next/**",
@@ -265,7 +263,6 @@ def generate_digest_cli(
             "yarn-error.log",
             "package-lock.json",
             "yarn.lock",
-            "pnpm-lock.yaml",
             ".next",
             ".next/*",
             ".next/**",

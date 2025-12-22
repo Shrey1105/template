@@ -2,19 +2,16 @@
 # Use an official Node.js runtime as a parent image
 FROM node:20-alpine AS base
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
 # Set working directory
 WORKDIR /app
 
-# Copy package.json and pnpm-lock.yaml
-COPY package.json pnpm-lock.yaml ./
+# Copy package.json and package-lock.json
+COPY package.json package-lock.json ./
 
 # --- Dependencies Stage ---
 FROM base AS deps
 # Install dependencies
-RUN pnpm install --frozen-lockfile
+RUN npm ci
 
 # --- Development Stage ---
 FROM deps AS dev
@@ -22,7 +19,7 @@ FROM deps AS dev
 COPY . .
 # Expose port and start the development server
 EXPOSE 3000
-CMD ["pnpm", "dev"]
+CMD ["npm", "run", "dev"]
 
 
 # --- Production Build Stage ---
@@ -58,7 +55,7 @@ ENV NEXT_PUBLIC_KEYCLOAK_URL=$NEXT_PUBLIC_KEYCLOAK_URL
 # Copy the rest of the application code
 COPY . .
 # Build the Next.js app for production
-RUN pnpm build
+RUN npm run build
 
 # --- Production Stage ---
 FROM base AS prod
@@ -66,10 +63,10 @@ FROM base AS prod
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json .
-COPY --from=builder /app/pnpm-lock.yaml .
+COPY --from=builder /app/package-lock.json .
 COPY --from=builder /app/next.config.ts .
 COPY --from=builder /app/node_modules ./node_modules
 
 # Expose port and start the production server
 EXPOSE 3000
-CMD ["pnpm", "start"]
+CMD ["npm", "start"]
