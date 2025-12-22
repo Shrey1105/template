@@ -4,91 +4,155 @@
 
 @layer base {
   :root {
-    /* Supervity Brand Colors - Dark Mode */
-    --background: 0 0% 0%; /* #000000 - Black background */
-    --foreground: 0 0% 100%; /* #ffffff - White text */
+    /* 
+      LUMINOUS COMMAND CENTER - LIGHT MODE
+      "Sophisticated Light" aesthetic with Cornflower-tinted whites
+    */
+    
+    /* Background: #F5F7FF (Cornflower-tinted white) - NOT flat gray */
+    --background: 225 60% 98.5%;
+    
+    /* Foreground: #141A42 (Deep Navy) - Premium ink color */
+    --foreground: 232 53% 17%;
 
-    --card: 228 100% 11%; /* #000b37 - Navy Blue cards */
-    --card-foreground: 0 0% 100%; /* #ffffff - White text on cards */
+    /* Card: Pure white with glaze overlay effect */
+    --card: 0 0% 100%;
+    --card-foreground: 232 53% 17%;
 
-    --popover: 228 100% 11%; /* #000b37 - Navy Blue */
-    --popover-foreground: 0 0% 100%; /* #ffffff - White text */
+    /* Popover: Same as card */
+    --popover: 0 0% 100%;
+    --popover-foreground: 232 53% 17%;
 
-    --primary: 228 100% 11%; /* #000b37 - Navy Blue primary */
-    --primary-foreground: 0 0% 100%; /* #ffffff - White text on primary */
+    /* Primary: #141A42 (Deep Navy) - Main brand anchor */
+    --primary: 232 53% 17%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 28%; /* #474747 - Dark Gray */
-    --secondary-foreground: 0 0% 100%; /* #ffffff - White text on secondary */
+    /* Secondary: Soft blue-grey for secondary actions */
+    --secondary: 225 25% 95%;
+    --secondary-foreground: 232 53% 17%;
 
-    --muted: 0 0% 28%; /* #474747 - Dark Gray for muted areas */
-    --muted-foreground: 0 0% 78%; /* #c7c7c7 - Light Gray text */
+    /* Muted: Refined slate-blue for labels */
+    --muted: 224 20% 96%;
+    --muted-foreground: 224 20% 50%;
 
-    --accent: 80 89% 40%; /* #85c20b - Lime Green accent */
-    --accent-foreground: 0 0% 0%; /* #000000 - Black text on accent */
+    /* Accent: #8AA2DF (Cornflower Blue) - Highlights & active states */
+    --accent: 223 54% 71%;
+    --accent-foreground: 232 53% 17%;
 
-    --destructive: 14 100% 67%; /* #ff9a5a - Coral Orange for destructive actions */
-    --destructive-foreground: 0 0% 0%; /* #000000 - Black text on destructive */
+    /* Destructive */
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 28%; /* #474747 - Dark Gray borders */
-    --input: 0 0% 28%; /* #474747 - Dark Gray inputs */
-    --ring: 80 89% 40%; /* #85c20b - Lime Green focus ring */
+    /* Borders: Soft #E8EBF2 - Not harsh gray */
+    --border: 220 20% 92%;
+    --input: 220 20% 90%;
+    --ring: 223 54% 71%;
 
-    /* Additional Supervity Brand Colors Available */
-    --soft-blue: 236 75% 72%; /* #8289ec */
-    --light-lime: 80 95% 66%; /* #c3fb54 */
-    --soft-purple: 261 100% 75%; /* #b181ff */
-    --bright-cyan: 194 65% 54%; /* #31b8e1 */
-    --light-pink: 349 100% 79%; /* #ff94a8 */
+    /* Chart Palette */
+    --chart-1: 232 53% 17%; /* Navy */
+    --chart-2: 223 54% 71%; /* Cornflower */
+    --chart-3: 232 33% 48%; /* Purple */
+    --chart-4: 222 75% 66%; /* Vibrant Blue */
+    --chart-5: 224 20% 59%; /* Muted Blue */
 
-    --radius: 0.5rem;
+    /* Radius: Soft, modern feel */
+    --radius: 0.75rem;
+    
+    /* Layout: Sidebar width for positioning */
+    --sidebar-width: 16rem;
+    --sidebar-collapsed-width: 4rem;
   }
 
-  .light {
-    /* Supervity Brand Colors - Light Mode */
-    --background: 0 0% 100%; /* #ffffff - White background */
-    --foreground: 0 0% 0%; /* #000000 - Black text */
-
-    --card: 0 0% 100%; /* #ffffff - White cards */
-    --card-foreground: 0 0% 0%; /* #000000 - Black text on cards */
-
-    --popover: 0 0% 100%; /* #ffffff - White */
-    --popover-foreground: 0 0% 0%; /* #000000 - Black text */
-
-    --primary: 228 100% 11%; /* #000b37 - Navy Blue primary */
-    --primary-foreground: 0 0% 100%; /* #ffffff - White text on primary */
-
-    --secondary: 0 0% 96%; /* Light background */
-    --secondary-foreground: 0 0% 28%; /* #474747 - Dark Gray text */
-
-    --muted: 0 0% 96%; /* Light muted background */
-    --muted-foreground: 0 0% 28%; /* #474747 - Dark Gray text */
-
-    --accent: 80 89% 40%; /* #85c20b - Lime Green accent */
-    --accent-foreground: 0 0% 100%; /* #ffffff - White text on accent */
-
-    --destructive: 14 100% 67%; /* #ff9a5a - Coral Orange */
-    --destructive-foreground: 0 0% 100%; /* #ffffff - White text on destructive */
-
-    --border: 0 0% 78%; /* #c7c7c7 - Light Gray borders */
-    --input: 0 0% 78%; /* #c7c7c7 - Light Gray inputs */
-    --ring: 80 89% 40%; /* #85c20b - Lime Green focus ring */
-  }
 }
 
 @layer base {
+  * {
+    @apply border-border;
+  }
+  
   body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
+  }
+  
+  /* Noise texture overlay for premium paper feel */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.02;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+  
+  /* Primary Font (Funnel Display) for Headings */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-funnel), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
   }
 }
 
 @layer utilities {
-  /* Custom shadow utilities */
-  .shadow-soft {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+  /* Glass surface effect */
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl;
+    box-shadow: 
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+      0 0 0 1px rgba(0, 0, 0, 0.03);
   }
   
-  .shadow-medium {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.08);
+  .glass-hover {
+    box-shadow: 
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      0 0 0 1px rgba(138, 162, 223, 0.3);
+  }
+  
+  /* Card glaze effect */
+  .glaze {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFF 100%);
+  }
+  
+  /* Text gradient utility */
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-navy via-brand-purple to-brand-cornflower bg-clip-text text-transparent;
+  }
+  
+  /* Shimmer animation for skeletons */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(225 25% 97%) 50%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite linear;
+  }
+  
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Focus ring styles */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cornflower/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

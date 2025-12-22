@@ -1,177 +1,413 @@
-# AI Command Center - Full-Stack Template
+# Supervity AI Command Center - Full-Stack Template
 
-This repository contains a production-ready, secure, and scalable template for building modern, AI-first web applications. It features a Python/FastAPI backend, a Next.js/React frontend, and Keycloak for identity management, all fully containerized with Docker and backed by PostgreSQL.
-
----
-
-### ✨ Core Features
-
-*   **Production-Ready Stack:** FastAPI, Next.js, PostgreSQL, and Keycloak working in harmony.
-*   **Pluggable Authorization Engine:** Define complex, context-aware access control rules in simple JSON. Secure by default.
-*   **Fully Containerized:** A consistent and reproducible development environment powered by Docker and Docker Compose.
-*   **Excellent Developer Experience:** Get up and running with a single command. Includes out-of-the-box user roles, test accounts, database migrations, code formatting, and linting.
-*   **AI-First Architecture:** Designed from the ground up to support building "AI Command Centers" where AI is a primary actor.
+A production-ready template for building modern, AI-first web applications with Python/FastAPI backend, Next.js/React frontend, Keycloak for identity management, and integrated Supervity AI features.
 
 ---
 
-### 💻 Technology Stack
+## 🚨 For New Client Projects - Read This First!
 
-| Area      | Technology                                    | Purpose                                       |
-|-----------|-----------------------------------------------|-----------------------------------------------|
-| Backend   | **Python 3.11** with **FastAPI**              | High-performance, modern API development.     |
-| Frontend  | **Next.js 15** with **React 19** & **TypeScript** | A robust framework for building user interfaces.  |
-| Identity  | **Keycloak 24** on **PostgreSQL**             | Centralized, persistent, and scalable IAM.    |
-| Database  | **PostgreSQL 15**                             | Reliable, feature-rich relational database.   |
-| DevOps    | **Docker** & **Docker Compose**               | Containerization and service orchestration.     |
+When starting a new project from this template, you need to understand what's **real functionality** vs **demo/placeholder**:
+
+### What's Real (Production-Ready)
+
+| Component | Description |
+|-----------|-------------|
+| **Authentication** | Full OAuth2/OIDC flow with Keycloak |
+| **Authorization Engine** | JSON-based RBAC/ABAC policy system |
+| **User Registration** | Self-registration with domain-based approval |
+| **Admin User Management** | `/admin/users` - Approve/reject pending users |
+| **Audit Logging** | `/admin/audit` - Automatic + custom event logging with export |
+| **AI Policies** | `/ai/policies` - Natural language rule engine with DSL translation |
+| **AI Insights** | `/ai/insights` - Proactive batch analysis and recommendations |
+| **AI Manager** | Global chatbot modal - Agentic assistant with tool execution |
+| **Database Setup** | PostgreSQL with Alembic migrations |
+| **API Structure** | FastAPI with dependency injection |
+| **Session Management** | NextAuth.js with token refresh |
+
+### What's Demo (Replace for Production)
+
+| Page | Location | Action Required |
+|------|----------|-----------------|
+| **Dashboard** | `/` (page.tsx) | Replace mock stats with real data |
+| **Workbench** | `/workbench` | Add your actual AI tools/features |
+| **Settings** | `/settings` | Implement real settings functionality |
+| **Brand & Design** | `/brand` | **Remove from sidebar** (internal reference only) |
 
 ---
 
-### ✅ Prerequisites
+## ✨ Core Features
 
-Ensure you have the following installed on your local machine:
-*   [Docker](https://www.docker.com/get-started)
-*   [Docker Compose](https://docs.docker.com/compose/install/) (usually included with Docker Desktop)
-*   `make` (available on macOS and Linux, or via Chocolatey/WSL on Windows)
+- **Production-Ready Stack:** FastAPI, Next.js, PostgreSQL, and Keycloak
+- **Supervity AI Integration:** Policies, Insights, and AI Manager with Gemini
+- **Pluggable Authorization Engine:** Complex access control rules in JSON
+- **User Self-Registration:** With domain-based auto-approval or admin approval
+- **Custom Keycloak Theme:** Branded login/registration pages
+- **Comprehensive Audit Logging:** Automatic request logging + custom business events
+- **Fully Containerized:** Docker and Docker Compose
+- **Cloud-Ready:** Deploys to Google Cloud Run with Cloud SQL
 
 ---
 
-### 🚀 Getting Started
+## 💻 Technology Stack
 
-Follow these steps to get your local development environment running.
+| Area | Technology | Purpose |
+|------|------------|---------|
+| Backend | **Python 3.11** + **FastAPI** | High-performance API |
+| Frontend | **Next.js 15** + **React 19** + **TypeScript** | Modern UI framework |
+| AI | **Gemini API** (Supervity AI) | Policies, Insights, Chatbot |
+| Identity | **Keycloak 24** on **Google Cloud Run** | Centralized IAM |
+| Database | **PostgreSQL 15** | Application data |
+| DevOps | **Docker** + **Docker Compose** | Containerization |
 
-#### 1. Clone the Repository
+---
+
+## 🚀 Quick Start
+
+Get the Supervity AI Command Center running locally in under 5 minutes.
+
+### Prerequisites
+
+| Tool | Required | Purpose |
+|------|----------|---------|
+| [Docker Desktop](https://www.docker.com/get-started) | ✅ Yes | Runs all services |
+| `make` | ✅ Yes | Dev commands (built-in on macOS/Linux) |
+| [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) | ❌ Optional | For cloud deployment |
+
+### Step 1: Clone & Setup
+
 ```bash
-git clone https://github.com/super-mohit/template.git
-cd template
-```
+# Clone the repository
+git clone https://github.com/your-org/your-repo.git
+cd your-repo
 
-#### 2. Create Your Environment File
-Copy the example environment file. This is your single source of truth for all local configuration.
-```bash
+# Create your environment file
 cp .env.example .env
 ```
 
-#### 3. Generate `NEXTAUTH_SECRET`
-Open the newly created `.env` file. You must generate a secret for `NEXTAUTH_SECRET`. Run this command and paste the output into the file:
+### Step 2: Configure Secrets
+
+Edit `.env` and set these required values:
+
 ```bash
-# Run this in your terminal and paste the output into the .env file
+# REQUIRED: Generate and paste this secret
 openssl rand -base64 32
-```
-**Important:** Leave `KEYCLOAK_CLIENT_SECRET` empty for now. You will generate it in a later step.
+# Copy the output and set: NEXTAUTH_SECRET=<paste-here>
 
-#### 4. Update Your Hosts File
-To ensure all services can communicate correctly on your local machine, add the following line to your system's hosts file:
+# OPTIONAL but RECOMMENDED: Enable AI features
+# Get your API key from: https://aistudio.google.com/apikey
+GEMINI_API_KEY=your-api-key-here
 ```
-127.0.0.1   keycloak my-local-app.local
-```
-*   **macOS/Linux:** `sudo nano /etc/hosts`
-*   **Windows:** Open Notepad as Administrator and edit `C:\Windows\System32\drivers\etc\hosts`
 
-#### 5. Launch the Application (First Time)
-This single command builds all Docker images and starts the services.
+### Step 3: Start Everything
+
 ```bash
 make up
 ```
-> **What's Happening?** On this first run, Docker Compose will:
-> 1.  Create two persistent PostgreSQL databases (one for the app, one for Keycloak).
-> 2.  Start Keycloak, which will initialize its own database schema.
-> 3.  Keycloak will then automatically import the realm configuration from `keycloak/import/supervity-realm.json`, creating the client, client roles (`admin`, `user`), and pre-configured users (`super_admin`, `super_user`).
->
-> This initial startup may take a minute or two.
 
-#### 6. Configure the Keycloak Client Secret (One-Time Setup)
-For security, the client secret is generated on the first run. You need to retrieve it and provide it to the application.
+This starts PostgreSQL, Backend (FastAPI), and Frontend (Next.js).
 
-a. Open the Keycloak Admin Console at [http://localhost:8080](http://localhost:8080).
-b. Log in with the master credentials: `admin` / `admin`.
-c. In the top-left corner, switch the realm from `master` to **supervity**.
-d. Navigate to: **Clients** → **super-client-dnh-dev-0001** → **Credentials** tab.
-e. Click **Regenerate Secret**, copy the new value.
-f. Open your `.env` file and paste the new secret into the `KEYCLOAK_CLIENT_SECRET` variable.
-g. Finally, restart the stack to apply the new secret:
-    ```bash
-    docker-compose down && make up
-    ```
+### Step 4: Access the App
 
-#### 7. You're All Set!
-Your full application stack is now running and correctly configured.
+| Service | URL | Description |
+|---------|-----|-------------|
+| 🌐 **Frontend** | http://localhost:3001 | Main application |
+| 📡 **Backend API** | http://localhost:8001/docs | Swagger API docs |
+| 🔐 **Keycloak Admin** | [Cloud Console](https://supervity-keycloak-67689851625.us-central1.run.app/admin) | Identity management |
 
-*   **Frontend Application:** [http://localhost:3001/app1](http://localhost:3001/app1)
-*   **Backend API Docs:** [http://localhost:8001/docs](http://localhost:8001/docs)
-*   **Keycloak Admin Console:** [http://localhost:8080](http://localhost:8080)
-    *   **Console Credentials:** `admin` / `admin`
+### Useful Commands
 
-*   **Pre-configured Application Users:**
-    *   **Admin User:**
-        *   Username: `super_admin`
-        *   Password: `password`
-        *   (Has the `admin` client role)
-    *   **Regular User:**
-        *   Username: `super_user`
-        *   Password: `password`
-        *   (Has the `user` client role)
+```bash
+make up          # Start all services
+make down        # Stop all services
+make logs-be     # View backend logs
+make logs-fe     # View frontend logs
+make restart-be  # Restart backend only
+```
+
+### Troubleshooting Quick Start
+
+| Issue | Solution |
+|-------|----------|
+| Port 3001/8001 in use | Stop other services or change ports in `.env` |
+| OAuth error on login | Clear cookies or use incognito mode |
+| AI features not working | Check `GEMINI_API_KEY` is set in `.env` |
+| Containers won't start | Run `docker compose down -v` then `make up` |
 
 ---
 
-### 🛠️ Core `make` Commands
-
-Use these shortcuts to manage your development environment:
-
-| Command           | Description                                                        |
-|-------------------|--------------------------------------------------------------------|
-| `make up`         | ✅ Build and start all services in the background.                   |
-| `make down`       | 🛑 Stop and remove all running containers.                         |
-| `make logs-be`    | 👀 View the real-time logs for the backend service.                  |
-| `make logs-fe`    | 👀 View the real-time logs for the frontend service.                 |
-| `make format`     | 🎨 Automatically format all backend and frontend code.               |
-| `make lint`       | 🔍 Lint all backend and frontend code for issues.                    |
-| `make test-be`    | 🧪 Run the backend test suite with pytest.                           |
-| `make migrate-up` | ⬆️  Apply all pending database migrations to the application DB.   |
-
----
-
-### 📂 Project Structure
+## 📂 Project Structure
 
 ```
 .
-├── app/                  # The Python/FastAPI backend application
-├── docs/                 # All project documentation (Playbook, Guides)
-├── frontend/             # The Next.js/React frontend application
-├── gunicorn/             # Gunicorn configuration for dev/prod
-├── keycloak/
-│   └── import/           # Keycloak realm configuration (auto-imported on first run)
-├── packages/             # Python dependency lists
-├── utils/                # Shared utility scripts (e.g., wait_for_db.py)
-├── tests/                # Backend test suite
-├── docker-compose.yml    # Orchestrates all services for local development
-├── Makefile              # Command shortcuts for development
-└── README.md             # You are here!
+├── app/                      # FastAPI Backend
+│   ├── main.py              # API routes and endpoints
+│   ├── security.py          # Auth/token validation
+│   ├── authz.py             # Authorization engine
+│   ├── authz.map.json       # Authorization rules (EDIT THIS)
+│   ├── public.map.json      # Public endpoints list
+│   ├── models/              # SQLAlchemy ORM models
+│   ├── schemas/             # Pydantic schemas
+│   │   └── ai.py            # AI feature schemas
+│   ├── routers/
+│   │   └── ai.py            # AI endpoints (policies, insights, chat)
+│   ├── services/
+│   │   ├── ai/              # AI services
+│   │   │   ├── chat.py      # AI Manager chat logic
+│   │   │   ├── gemini.py    # Gemini API client
+│   │   │   ├── policy.py    # Policy translation
+│   │   │   └── tools.py     # AI function tools
+│   │   └── keycloak_admin.py  # Keycloak Admin API client
+│   └── core/
+│       ├── database.py      # DB connection
+│       └── storage.py       # File storage abstraction
+│
+├── frontend/                 # Next.js Frontend
+│   └── src/
+│       ├── app/             # App Router pages
+│       │   ├── ai/          # AI feature pages
+│       │   │   ├── policies/  # AI Policies page
+│       │   │   └── insights/  # AI Insights page
+│       │   ├── admin/       # Admin pages
+│       │   └── auth/        # Auth pages
+│       ├── components/
+│       │   ├── ai/          # AI components
+│       │   │   ├── AIManager.tsx    # Global chatbot modal
+│       │   │   ├── policies/        # Policy components
+│       │   │   └── insights/        # Insight components
+│       │   ├── layout/      # Header, Sidebar, etc.
+│       │   ├── ui/          # Reusable UI components
+│       │   └── brand/       # Logo and branding components
+│       ├── context/
+│       │   └── AIContext.tsx  # Global AI state
+│       ├── lib/
+│       │   ├── api-client.ts  # Backend API client
+│       │   └── utils.ts
+│       └── middleware.ts    # Auth middleware
+│
+├── alembic/                 # Database migrations
+├── keycloak/                # Keycloak Configuration
+├── deployment/              # Deployment scripts
+├── docker-compose.yml       # Local development
+├── Makefile                 # Dev commands
+└── .env.example             # Environment template
 ```
 
 ---
 
-### 🏗️ Architecture Diagram
+## 📝 Environment Variables
 
-The following diagram illustrates the complete authentication and authorization flow in this template, showing how the User Browser, Frontend, Backend, Keycloak, and databases interact:
+The `.env` file is organized into **Backend** and **Frontend** sections.
 
-![Architecture Diagram](./docs/architecture-diagram.png)
+### Backend Configuration
 
-This diagram covers:
-*   **OAuth 2.0 / OpenID Connect Flow:** From initial login through token exchange and validation
-*   **Session Management:** How NextAuth.js manages encrypted sessions
-*   **API Authorization:** Token validation and backend security boundaries
-*   **Database Interactions:** Both the application database and Keycloak's PostgreSQL instance
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `APP_ENV` | `development` | Environment mode: `development` or `production` |
+| `LOG_LEVEL` | `INFO` | Logging level: DEBUG, INFO, WARNING, ERROR |
+| `DATABASE_URL` | (composed) | PostgreSQL connection string |
+| `STORAGE_BACKEND` | `local` | File storage: `local` or `gcs` |
+| `GEMINI_API_KEY` | (empty) | API key for Supervity AI features |
+| `AI_MODEL` | `gemini-2.5-flash` | AI model to use |
+
+#### Backend Environment Modes (`APP_ENV`)
+
+| Value | Workers | Hot Reload | Timeout | Use Case |
+|-------|---------|------------|---------|----------|
+| `development` | 1 | ✅ Yes | 5000s | Local development |
+| `production` | (2 × CPUs) + 1 | ❌ No | 120s | Production deployment |
+
+### Frontend Configuration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NODE_ENV` | `development` | Next.js environment mode |
+| `FRONTEND_TARGET` | `prod` | Docker build target: `dev` or `prod` |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8001` | Backend API URL (browser) |
+| `NEXT_PUBLIC_BASE_PATH` | (empty) | Base path for reverse proxy |
+| `NEXTAUTH_SECRET` | (required) | Secret for NextAuth.js tokens |
+
+#### Frontend Build Targets (`FRONTEND_TARGET`)
+
+| Value | Command | Hot Reload | Use Case |
+|-------|---------|------------|----------|
+| `dev` | `npm run dev` | ✅ Yes | Frontend development |
+| `prod` | `npm start` | ❌ No | Production/staging |
+
+### Authentication (Keycloak)
+
+| Variable | Description |
+|----------|-------------|
+| `KEYCLOAK_SERVER_URL` | Keycloak server URL |
+| `KEYCLOAK_REALM` | Realm name |
+| `KEYCLOAK_CLIENT_ID` | OAuth client ID |
+| `KEYCLOAK_CLIENT_SECRET` | OAuth client secret |
+| `APPROVED_EMAIL_DOMAINS` | Domains for auto-approval (comma-separated) |
 
 ---
 
-### 🚀 Next Steps
+## 🤖 AI Features
 
-*   To understand the core philosophy, read the **[AI Command Center Playbook](./docs/cc-playbook.md)**.
-*   To learn how to add new APIs and secure them, consult the **[Keycloak Developer Guide](./docs/Keycloak%20Developer%20Guide.md)**.
-*   To understand the production deployment strategy, read the **[Deployment Guide](./docs/DEPLOYMENT.md)**.
+### AI Policies (`/ai/policies`)
+
+Define business rules in natural language. The AI translates them into executable logic.
+
+**Features:**
+- Natural language rule input
+- Automatic translation to logical DSL
+- Support for both logical (DSL) and natural language policies
+- Policy hierarchy with priority ordering
+- Conflict detection and resolution
+
+**Demo policies included:** Finance, HR, IT, Procurement, Security use cases
+
+### AI Insights (`/ai/insights`)
+
+Proactive analysis and recommendations based on system data.
+
+**Features:**
+- Automated pattern detection
+- Anomaly identification
+- Severity-based prioritization (Critical, Warning, Recommendation)
+- Suggested actions with estimated impact
+
+### AI Manager (Global Chatbot)
+
+Accessible from any page via the header. Opens as a centered modal with blurred backdrop.
+
+**Features:**
+- Context-aware (knows current page)
+- Tool execution (function calling)
+- Markdown rendering in responses
+- Quick action buttons
+- Keyboard shortcut: `⌘M`
 
 ---
 
-### ✏️ Customizing This README
+## 🛠️ Make Commands
 
-**Remember to edit this README to describe your new application, removing or replacing these setup instructions with documentation relevant to your project.**
+| Command | Description |
+|---------|-------------|
+| `make up` | Start all services |
+| `make down` | Stop all services |
+| `make logs-be` | View backend logs |
+| `make logs-fe` | View frontend logs |
+| `make format` | Format all code |
+| `make lint` | Lint all code |
+| `make test-be` | Run backend tests |
+| `make migrate-up` | Apply database migrations |
+| `make migrate-create MSG='...'` | Create new migration |
+| `make migrate-history` | View migration history |
+
+---
+
+## 🗄️ Database Migrations
+
+Alembic migrations run automatically on container startup.
+
+```bash
+# View current migration status
+make migrate-history
+
+# Create a new migration
+make migrate-create MSG='add_new_table'
+
+# Apply pending migrations
+make migrate-up
+
+# Rollback one migration
+make migrate-down
+```
+
+### Migration Chain
+
+```
+78594ac01b8d (BASE) → 07e23125fe28 → 472384599743 → a1b2c3d4e5f6 → b2c3d4e5f6g7 → c3d4e5f6g7h8 (HEAD)
+```
+
+---
+
+## 🔐 Authentication & Authorization
+
+### How It Works
+
+1. **User clicks "Sign In"** → Redirected to Keycloak
+2. **Keycloak authenticates** → Returns tokens to frontend
+3. **Frontend stores tokens** → NextAuth.js manages session
+4. **API calls include token** → Backend validates with Keycloak
+5. **Authorization engine checks** → Policies in `authz.map.json`
+
+### Adding Protected Endpoints
+
+```python
+# app/routers/your_router.py
+@router.get("/api/my-endpoint")
+def my_endpoint(user: dict = Depends(get_current_user)):
+    return {"message": f"Hello {user['preferred_username']}"}
+```
+
+```json
+// app/authz.map.json
+{
+  "/api/my-endpoint": {
+    "ANY": ["admin", "user"]
+  }
+}
+```
+
+---
+
+## 📊 Audit Logging System
+
+Comprehensive audit logging with automatic request logging and custom event support.
+
+### What's Automatically Logged
+
+- HTTP method, endpoint, query params
+- Request/response bodies (sensitive data masked)
+- Response status code and time
+- User info (from JWT token)
+- Client IP and user agent
+
+### Adding Custom Audit Logs
+
+```python
+from app.services.audit import audit
+
+await audit.log_user_action(
+    action="user.approve",
+    actor=current_user,
+    target_user_id=user_id,
+    target_user_email="john@example.com",
+)
+```
+
+📖 **Full documentation**: [docs/Audit System Guide.md](docs/Audit%20System%20Guide.md)
+
+---
+
+## ⚠️ Common Issues
+
+### "OAuth error" when logging in
+Clear cookies or use incognito. The app auto-clears stale sessions on error.
+
+### API returns 401
+Check that token is being passed. See browser Network tab for Authorization header.
+
+### AI features not working
+Ensure `GEMINI_API_KEY` is set in `.env`. Demo data loads even without API key.
+
+### Frontend not updating after code changes
+If using `FRONTEND_TARGET=prod`, rebuild with `docker compose build frontend`.
+
+---
+
+## 🏁 Checklist for New Projects
+
+- [ ] Clone template and rename repository
+- [ ] Update `.env` with new secrets (especially `NEXTAUTH_SECRET`)
+- [ ] Add `GEMINI_API_KEY` for AI features
+- [ ] Remove `/brand` page from sidebar
+- [ ] Update branding (logo, colors, company name)
+- [ ] Configure `APPROVED_EMAIL_DOMAINS`
+- [ ] Replace demo pages (Dashboard, Workbench, Settings)
+- [ ] Update this README for your project

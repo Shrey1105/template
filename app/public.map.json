@@ -1,4 +1,6 @@
 [
   "/api/health",
-  "/api/ready"
+  "/api/ready",
+  "/api/files/.*",
+  "/api/auth/register"
 ]

@@ -16,16 +16,40 @@ from .authz import AuthzEngine
 log = logging.getLogger(__name__)
 
 # --- Configuration ---
+# Keycloak is hosted on Google Cloud Run (external URL)
+# KEYCLOAK_SERVER_URL should be set to your Cloud Run URL
+# e.g., https://supervity-auth-xyz.a.run.app
 KEYCLOAK_SERVER_URL = os.getenv("KEYCLOAK_SERVER_URL")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
 KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 IS_AUTH_DEBUG = os.getenv("SUPERVITY_AUTH_DEBUG", "false").lower() == "true"
-jwks_url = (
-    f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
-)
-introspection_url = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
+
+# Ensure no trailing slash
+if KEYCLOAK_SERVER_URL and KEYCLOAK_SERVER_URL.endswith("/"):
+    KEYCLOAK_SERVER_URL = KEYCLOAK_SERVER_URL.rstrip("/")
+
+
+def _get_keycloak_urls() -> tuple[str, str]:
+    """
+    Lazily construct Keycloak URLs to avoid invalid URLs at module load time.
+    Raises ValueError if configuration is missing when URLs are actually needed.
+    """
+    if not KEYCLOAK_SERVER_URL or not KEYCLOAK_REALM:
+        raise ValueError(
+            "Keycloak configuration is incomplete. "
+            "Set KEYCLOAK_SERVER_URL and KEYCLOAK_REALM environment variables."
+        )
+    jwks = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+    introspect = f"{KEYCLOAK_SERVER_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
+    return jwks, introspect
+
+
+if KEYCLOAK_SERVER_URL:
+    log.info(f"Keycloak configured with server URL: {KEYCLOAK_SERVER_URL}")
+else:
+    log.warning("KEYCLOAK_SERVER_URL not set - authentication will fail until configured")
 
 # auto_error=False is critical. It makes the "Authorization" header optional.
 # This allows the same dependency (`verify_access`) to process requests for
@@ -43,6 +67,7 @@ authz_engine = AuthzEngine()
 @lru_cache(maxsize=1)
 def get_jwks():
     """Fetches and caches the JSON Web Key Set (JWKS) from Keycloak."""
+    jwks_url, _ = _get_keycloak_urls()
     log.info(f"Fetching JWKS from: {jwks_url}")
     try:
         response = requests.get(jwks_url)
@@ -54,6 +79,7 @@ def get_jwks():
 
 def introspect_token(token: str) -> dict:
     """Makes a back-channel call to Keycloak's introspection endpoint to validate the token."""
+    _, introspection_url = _get_keycloak_urls()
     payload = {
         "client_id": KEYCLOAK_CLIENT_ID,
         "client_secret": KEYCLOAK_CLIENT_SECRET,
@@ -123,12 +149,15 @@ def verify_access(
     endpoint perform the check manually.
     """
     request_path = request.url.path
-    
+
     # Dynamically get the base_path from the environment (same as in authz.py)
     base_path = os.getenv("BASE_PATH", "")
 
     # Check if the path is whitelisted as public (same logic as AuthzEngine.check)
-    if any(re.fullmatch(f"{base_path}{p}", request_path) for p in authz_engine._public_paths):
+    if any(
+        re.fullmatch(f"{base_path}{p}", request_path)
+        for p in authz_engine._public_paths
+    ):
         return
 
     for rule_path, rule in authz_engine._authz_rules.items():

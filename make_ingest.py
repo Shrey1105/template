@@ -1,7 +1,20 @@
-# make_ingest.py
+#!/usr/bin/env python3
+"""
+Digest generation script using gitingest.
+Development utility for creating code digests.
+"""
 
+import logging
 import subprocess
 import sys
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+log = logging.getLogger(__name__)
 
 
 def generate_digest_cli(
@@ -24,7 +37,6 @@ def generate_digest_cli(
             # Generated files
             "package-lock.json",
             "yarn.lock",
-            "pnpm-lock.yaml",
             ".tsbuildinfo",
             "*.tsbuildinfo",
             # Test and coverage
@@ -221,7 +233,6 @@ def generate_digest_cli(
             "frontend/node_modules/*",
             "frontend/package-lock.json",
             "frontend/yarn.lock",
-            "frontend/pnpm-lock.yaml",
             "frontend/.next",
             "frontend/.next/*",
             "frontend/.next/**",
@@ -252,7 +263,6 @@ def generate_digest_cli(
             "yarn-error.log",
             "package-lock.json",
             "yarn.lock",
-            "pnpm-lock.yaml",
             ".next",
             ".next/*",
             ".next/**",
@@ -345,18 +355,18 @@ def generate_digest_cli(
         patterns = ",".join(exclusions)
         cmd += ["-e", patterns]
 
-    print("Running:", " ".join(cmd))
+    log.info(f"Running: {' '.join(cmd)}")
 
     try:
         subprocess.run(cmd, check=True)
-        print(f"✅ Digest written to {output_file}")
+        log.info(f"✅ Digest written to {output_file}")
     except subprocess.CalledProcessError as e:
-        print("❌ Error during gitingest execution:", e)
+        log.error(f"❌ Error during gitingest execution: {e}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print(
+        log.error(
             "Usage: python make_ingest.py <path_or_url> [output_file] [--frontend] [excluded_exts...]"
         )
         sys.exit(1)
@@ -382,6 +392,6 @@ if __name__ == "__main__":
         "frontend" in source.lower() or "front-end" in source.lower()
     ):
         is_frontend = True
-        print("Detected frontend directory, using frontend-specific processing...")
+        log.info("Detected frontend directory, using frontend-specific processing...")
 
     generate_digest_cli(source, output_file, exclude_exts, is_frontend)

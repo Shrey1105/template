@@ -5,13 +5,13 @@ FROM node:20-alpine AS base
 # Set working directory
 WORKDIR /app
 
-# Copy package.json and package-lock.json (or yarn.lock)
-COPY package*.json ./
+# Copy package.json and package-lock.json
+COPY package.json package-lock.json ./
 
 # --- Dependencies Stage ---
 FROM base AS deps
 # Install dependencies
-RUN npm install
+RUN npm ci
 
 # --- Development Stage ---
 FROM deps AS dev
@@ -35,6 +35,7 @@ ARG KEYCLOAK_SERVER_URL
 ARG KEYCLOAK_REALM
 ARG KEYCLOAK_CLIENT_ID
 ARG KEYCLOAK_CLIENT_SECRET
+ARG KEYCLOAK_AUDIENCE
 ARG NEXTAUTH_SECRET
 ARG NEXTAUTH_URL
 ARG SUPERVITY_AUTH_DEBUG
@@ -45,6 +46,7 @@ ENV KEYCLOAK_SERVER_URL=$KEYCLOAK_SERVER_URL
 ENV KEYCLOAK_REALM=$KEYCLOAK_REALM
 ENV KEYCLOAK_CLIENT_ID=$KEYCLOAK_CLIENT_ID
 ENV KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET
+ENV KEYCLOAK_AUDIENCE=$KEYCLOAK_AUDIENCE
 ENV NEXTAUTH_SECRET=$NEXTAUTH_SECRET
 ENV NEXTAUTH_URL=$NEXTAUTH_URL
 ENV SUPERVITY_AUTH_DEBUG=$SUPERVITY_AUTH_DEBUG
@@ -67,4 +69,4 @@ COPY --from=builder /app/node_modules ./node_modules
 
 # Expose port and start the production server
 EXPOSE 3000
-CMD ["npm", "start"] 
+CMD ["npm", "start"]

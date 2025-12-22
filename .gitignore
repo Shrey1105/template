@@ -291,4 +291,12 @@ yarn.lock
 # Application specific files
 uploads/
 temp/
-logs/ 
+logs/
+
+# GeoIP database files (download at build/runtime instead)
+*.mmdb
+
+# Temporary assets/screenshots
+assets/ 
+# Production environment (contains secrets)
+deployment/prod.env

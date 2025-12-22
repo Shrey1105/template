@@ -1,28 +1,43 @@
-# scripts/seed_db.py
+#!/usr/bin/env python3
+"""
+Database seeding script.
+Populates the database with initial sample data.
+Used by the seed-db Cloud Run Job.
+"""
+
+import logging
 import os
 import sys
 
-from sqlalchemy.orm import sessionmaker
+# Configure logging for scripts
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+log = logging.getLogger(__name__)
 
 # Add the project root to the Python path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from sqlalchemy.orm import sessionmaker
 
 from app.core.database import engine
 from app.models.item import Item
 
 # Create a new session for this script
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-db = SessionLocal()
 
 
 def seed_data():
     """Populates the database with initial data."""
+    db = SessionLocal()
     try:
-        print("Seeding initial data...")
+        log.info("Seeding initial data...")
 
         # Check if items already exist
         if db.query(Item).count() == 0:
-            print("Adding sample items...")
+            log.info("Adding sample items...")
             item1 = Item(
                 name="First Sample Item",
                 description="This is a test item from the seeder.",
@@ -33,19 +48,20 @@ def seed_data():
             )
             db.add_all([item1, item2])
             db.commit()
-            print("Sample items added.")
+            log.info("Sample items added.")
         else:
-            print("Items table is not empty, skipping seeding.")
+            log.info("Items table is not empty, skipping seeding.")
 
-        print("✅ Data seeding complete.")
+        log.info("✅ Data seeding complete.")
 
     except Exception as e:
-        print(f"❌ An error occurred during data seeding: {e}")
+        log.error(f"❌ An error occurred during data seeding: {e}")
         db.rollback()
+        sys.exit(1)
     finally:
         db.close()
 
 
 if __name__ == "__main__":
-    print("--- Starting Database Seeding ---")
+    log.info("--- Starting Database Seeding ---")
     seed_data()

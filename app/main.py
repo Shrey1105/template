@@ -1,207 +1,259 @@
 # app/main.py
+"""
+FastAPI Application Entry Point
+
+This is the main application file that:
+- Creates the FastAPI app instance
+- Configures CORS middleware
+- Configures Audit middleware (automatic request/response logging)
+- Registers all API routers
+- Sets up the authorization middleware
+
+All endpoint logic has been organized into routers:
+- routers/health.py - Health checks
+- routers/auth.py - Authentication & registration
+- routers/admin.py - Admin user management & settings
+- routers/items.py - Item CRUD operations
+- routers/audit.py - Audit log viewing & export
+- routers/examples.py - Authorization pattern examples
+
+AUDIT SYSTEM:
+- Every API request is automatically logged via AuditMiddleware
+- Custom audit logging available via `from app.services.audit import audit`
+- View logs at /api/admin/audit, export via /api/admin/audit/export
+- See app/models/audit.py for full documentation
+"""
+
+import io
 import logging
 import os
-from datetime import datetime, timezone
 
-import geoip2.database
-from fastapi import APIRouter, Depends, FastAPI, Header, Request
+from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from fastapi.responses import Response, StreamingResponse
 
-# Import models and schemas
-from . import models, schemas
-# Import the database dependency
-from .core.database import get_db
-# Import the logging setup function
-from .core.logging_config import setup_logging
-# Import the authentication dependency and the authorization engine instance
-from .security import authz_engine, get_current_user, verify_access
+from .authz import AuthzEngine
+from .core.storage import GCSStorage, LocalStorage, StorageBackend
+from .middleware import AuditMiddleware
+from .routers import (
+    admin_router,
+    ai_router,
+    audit_router,
+    auth_router,
+    examples_router,
+    health_router,
+    items_router,
+)
+from .security import get_current_user, verify_access
 
-# --- Logger Initialization ---
-# Get a logger for this module
 log = logging.getLogger(__name__)
 
-# --- Database Integration Completed ---
-# The mock_db has been replaced with a real PostgreSQL database
-# All data is now managed through SQLAlchemy ORM models
-# To use Geofencing, you must download the free GeoLite2-Country.mmdb database from MaxMind's website
-# and place it in the root directory of your project. Run: pip install geoip2
-try:
-    geoip_reader = geoip2.database.Reader("/app/app/GeoLite2-Country.mmdb")
-except FileNotFoundError:
-    geoip_reader = None
-    log.warning("GeoLite2-Country.mmdb not found. Geofencing will default to 'US'.")
+# =============================================================================
+# BASE PATH CONFIGURATION
+# =============================================================================
 
+# Get BASE_PATH from environment (e.g., "/app1" or empty string)
+# This allows the API to be mounted at a subpath
+BASE_PATH = os.getenv("BASE_PATH", "")
+if BASE_PATH and not BASE_PATH.startswith("/"):
+    BASE_PATH = f"/{BASE_PATH}"
+if BASE_PATH == "/":
+    BASE_PATH = ""
 
-# --- Pydantic Models for Request Bodies ---
-class PurchaseOrder(BaseModel):
-    amount: int
+log.info(f"API Base Path: '{BASE_PATH}' (empty means root)")
 
+# =============================================================================
+# APPLICATION SETUP
+# =============================================================================
 
-class FileUpload(BaseModel):
-    size: int
+app = FastAPI(
+    title="Supervity Template API",
+    description="Full-stack template with FastAPI, Next.js, PostgreSQL, and Keycloak",
+    version="2.0.0",
+    docs_url=f"{BASE_PATH}/api/docs",
+    redoc_url=f"{BASE_PATH}/api/redoc",
+    openapi_url=f"{BASE_PATH}/api/openapi.json",
+)
 
+# =============================================================================
+# MIDDLEWARE CONFIGURATION
+# =============================================================================
 
-# --- App & Router Initialization ---
-# Create the FastAPI app instance
-app = FastAPI(title="AI Command Center API")
+# CORS Middleware
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3001")
+cors_origins = [
+    frontend_url,
+    "http://localhost:3000",
+    "http://localhost:3001",
+]
 
-
-@app.on_event("startup")
-async def startup_event():
-    """
-    Actions to take on application startup.
-    """
-    setup_logging()
-    log.info("Application startup complete.")
-
-
-base_path = os.getenv("BASE_PATH", "")
-# The global 'verify_access' dependency is applied here. It will protect every
-# endpoint on this router according to the rules in this file.
-api_router = APIRouter(prefix=f"{base_path}/api", dependencies=[Depends(verify_access)])
-
-# Add the CORS middleware to the main FastAPI app instance.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, restrict this to your frontend's domain
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# --- SIMPLE ENDPOINTS (Protected Automatically) ---
-# These endpoints require no special code because their rules are simple
-# and are handled by the global 'verify_access' dependency.
+# Audit Middleware - Automatic request/response logging
+# This middleware logs ALL HTTP requests to the database for compliance & debugging.
+# Disable by setting AUDIT_MIDDLEWARE_ENABLED=false in environment.
+# See app/middleware/audit.py for configuration options.
+app.add_middleware(AuditMiddleware)
+
+# =============================================================================
+# API ROUTER WITH AUTHORIZATION
+# =============================================================================
+
+# Create main API router with global authorization middleware
+# The prefix includes BASE_PATH so routes are at {BASE_PATH}/api/...
+api_router = APIRouter(
+    prefix=f"{BASE_PATH}/api",
+    dependencies=[Depends(verify_access)],
+)
+
+# =============================================================================
+# STORAGE DEPENDENCY
+# =============================================================================
 
 
-@api_router.get("/health", tags=["Health"])
-def read_health():
-    """Liveness probe. Public via public.map.json."""
-    return {"status": "ok"}
+def get_storage_dependency() -> StorageBackend:
+    """Get the appropriate storage backend based on environment."""
+    backend = os.getenv("STORAGE_BACKEND", "local")
+    if backend == "gcs":
+        bucket = os.getenv("GCS_BUCKET")
+        prefix = os.getenv("GCS_PREFIX", "")
+        if not bucket:
+            raise ValueError("GCS_BUCKET environment variable is required")
+        return GCSStorage(bucket, prefix)
+    else:
+        path = os.getenv("LOCAL_STORAGE_PATH", "./document_storage")
+        return LocalStorage(path)
 
 
-@api_router.get("/test", tags=["Simple Scenarios"])
-def read_test_data(user: dict = Depends(get_current_user)):
-    """Requires any authenticated user."""
-    return {"message": f"Hello, {user.get('preferred_username')}"}
+# =============================================================================
+# INCLUDE ROUTERS
+# =============================================================================
+
+# Health checks (public)
+api_router.include_router(health_router)
+
+# Authentication & registration
+api_router.include_router(auth_router)
+
+# Admin user management & settings
+api_router.include_router(admin_router)
+
+# Audit logs (admin only)
+api_router.include_router(audit_router)
+
+# Item CRUD operations
+api_router.include_router(items_router)
+
+# AI features (chat, policies, insights)
+api_router.include_router(ai_router)
+
+# Authorization pattern examples
+api_router.include_router(examples_router)
 
 
-@api_router.get("/admin/dashboard", tags=["Simple Scenarios"])
-def get_admin_dashboard(user: dict = Depends(get_current_user)):
-    """Requires the 'admin' role."""
+# =============================================================================
+# FILE STORAGE ENDPOINTS (kept inline for path matching order)
+# =============================================================================
+
+
+@api_router.get("/files/", tags=["Files"])
+async def list_files(
+    prefix: str = "",
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """List all files in storage, optionally filtered by prefix."""
+    files = await storage.list_files(prefix)
+    return {"files": files, "count": len(files)}
+
+
+@api_router.post("/files/{file_path:path}", tags=["Files"])
+async def upload_file(
+    file_path: str,
+    file: UploadFile = File(...),
+    storage: StorageBackend = Depends(get_storage_dependency),
+    user: dict = Depends(get_current_user),
+):
+    """Upload a file to storage."""
+    content = await file.read()
+    url = await storage.save(file_path, content, file.content_type)
     return {
-        "message": f"Welcome to the admin dashboard, {user.get('preferred_username')}"
+        "path": file_path,
+        "url": url,
+        "content_type": file.content_type,
+        "size": len(content),
     }
 
 
-# --- NEW DATABASE-DRIVEN ENDPOINTS ---
-
-
-@api_router.post("/items/", response_model=schemas.Item, tags=["Items"])
-def create_item(item: schemas.ItemCreate, db: Session = Depends(get_db)):
-    """
-    Create a new item in the database.
-    This endpoint requires any authenticated user.
-    """
-    db_item = models.Item(name=item.name, description=item.description)
-    db.add(db_item)
-    db.commit()
-    db.refresh(db_item)
-    return db_item
-
-
-@api_router.get("/items/", response_model=list[schemas.Item], tags=["Items"])
-def list_items(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    """
-    List all items from the database.
-    This endpoint requires any authenticated user.
-    """
-    items = db.query(models.Item).offset(skip).limit(limit).all()
-    return items
-
-
-@api_router.get("/items/{item_id}", response_model=schemas.Item, tags=["Items"])
-def get_item(item_id: int, db: Session = Depends(get_db)):
-    """
-    Get a specific item by ID.
-    This endpoint requires any authenticated user.
-    """
-    item = db.query(models.Item).filter(models.Item.id == item_id).first()
-    if item is None:
-        from fastapi import HTTPException
-
-        raise HTTPException(status_code=404, detail="Item not found")
-    return item
-
-
-# --- CONTEXT-AWARE ENDPOINTS (Require Manual Checks) ---
-# These endpoints demonstrate the 3-step pattern for context-aware authorization:
-# 1. Fetch data needed for the context from database
-# 2. Build the 'context' dictionary
-# 3. Call the engine manually: authz_engine.check(request, user, context)
-
-
-# Example: Database-driven ownership check
-@api_router.put("/items/{item_id}", tags=["Context Scenarios"])
-def update_item(
-    item_id: int,
-    request: Request,
+@api_router.get("/files/{file_path:path}", tags=["Files"])
+async def download_file(
+    file_path: str,
+    storage: StorageBackend = Depends(get_storage_dependency),
     user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ):
-    """
-    Update an item. This demonstrates context-aware authorization using database data.
-    The authorization engine can check ownership or other business rules.
-    """
-    item = db.query(models.Item).filter(models.Item.id == item_id).first()
-    if not item:
-        from fastapi import HTTPException
-
-        raise HTTPException(status_code=404, detail="Item not found")
-
-    # Pass the database record to the authorization engine for context-aware decisions
-    authz_engine.check(request, user, context={"resource": item})
-
-    # If authorization passes, update the item
-    item.name = f"Updated: {item.name}"
-    db.commit()
-    return {"status": "Item updated", "item": item}
+    """Download a file from storage."""
+    try:
+        content, content_type = await storage.load(file_path)
+        return StreamingResponse(
+            io.BytesIO(content),
+            media_type=content_type or "application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{file_path}"'},
+        )
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
 
 
-# Additional context-aware examples (simplified for template clarity)
-@api_router.get("/analytics/{region}", tags=["Context Scenarios"])
-def get_analytics(
-    region: str, request: Request, user: dict = Depends(get_current_user)
-):
-    """Path parameter authorization - engine automatically resolves {path.region}"""
-    authz_engine.check(request, user)  # No custom context needed
-    return {"region": region, "sales": 12345}
-
-
-@api_router.get("/secure-asset", tags=["Context Scenarios"])
-def get_secure_asset(
-    request: Request,
+@api_router.delete("/files/{file_path:path}", tags=["Files"])
+async def delete_file(
+    file_path: str,
+    storage: StorageBackend = Depends(get_storage_dependency),
     user: dict = Depends(get_current_user),
-    x_forwarded_for: str | None = Header(None),
 ):
-    """Geofencing example - authorization based on request origin"""
-    country = "US"  # Default
-    if geoip_reader and x_forwarded_for:
-        try:
-            country = geoip_reader.country(
-                x_forwarded_for.split(",")[0]
-            ).country.iso_code
-        except geoip2.errors.AddressNotFoundError:
-            country = "UNKNOWN"
-    authz_engine.check(
-        request, user, context={"environment": {"source_country": country}}
-    )
-    return {"asset": "Top Secret Data"}
+    """Delete a file from storage."""
+    await storage.delete(file_path)
+    return {"status": "deleted", "path": file_path}
 
 
-# For additional context-aware scenarios, see the authorization documentation
+# =============================================================================
+# MOUNT ROUTERS TO APP
+# =============================================================================
 
-# Include the router in the main app
 app.include_router(api_router)
+
+
+# =============================================================================
+# ROOT ENDPOINT
+# =============================================================================
+
+
+@app.get("/")
+async def root():
+    """Root endpoint - API information."""
+    return {
+        "name": "Supervity Template API",
+        "version": "2.0.0",
+        "docs": f"{BASE_PATH}/api/docs",
+        "health": f"{BASE_PATH}/api/health",
+        "base_path": BASE_PATH or "/",
+    }
+
+
+# Also mount root at BASE_PATH if configured
+if BASE_PATH:
+
+    @app.get(BASE_PATH)
+    async def base_path_root():
+        """Base path root endpoint - API information."""
+        return {
+            "name": "Supervity Template API",
+            "version": "2.0.0",
+            "docs": f"{BASE_PATH}/api/docs",
+            "health": f"{BASE_PATH}/api/health",
+            "base_path": BASE_PATH,
+        }
